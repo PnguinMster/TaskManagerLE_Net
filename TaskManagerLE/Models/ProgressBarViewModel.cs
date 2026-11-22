@@ -7,6 +7,9 @@ namespace TaskManagerLE.Models;
 public record ProgressBarViewModel(
     int CompletedTaskCount,
     int TotalTaskCount,
-    int Percent,
     ProjectStatus Status,
-    string ProjectName);
+    string ProjectName)
+{
+    // Worked out from the counts, so it can never disagree with them.
+    public int Percent => ProgressMath.Percent(CompletedTaskCount, TotalTaskCount);
+}
