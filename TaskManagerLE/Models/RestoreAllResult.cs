@@ -6,4 +6,6 @@ namespace TaskManagerLE.Models;
 public record TrashedItemSnapshot(int Id, DateTime? DeletedAtUtc, string? DeletedByUserId);
 
 // What Restore all brought back. Stored in TempData (as JSON) until the toast's Undo is clicked.
-public record RestoreAllResult(List<TrashedItemSnapshot> Projects, List<TrashedItemSnapshot> Tasks);
+public record RestoreAllResult(
+    IReadOnlyList<TrashedItemSnapshot> Projects,
+    IReadOnlyList<TrashedItemSnapshot> Tasks);
