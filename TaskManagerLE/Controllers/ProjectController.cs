@@ -17,18 +17,15 @@ public class ProjectController(
         View(await projectService.GetProjectCardsAsync(User.GetUserId(), User.IsAdmin()));
 
     [HttpGet]
-    public async Task<IActionResult> Detail(int? projectId)
+    public async Task<IActionResult> Detail(int projectId)
     {
-        if (projectId is not { } id)
-            return NotFound();
-
         // Two loads on purpose: the authorization handler needs the ProjectItem entity, while the page
         // gets a read-only projection (ProjectDetailViewModel) built by the service.
-        ProjectItem? projectItem = await LoadAuthorizedAsync(projectService.GetProjectAsync(id));
+        ProjectItem? projectItem = await LoadAuthorizedAsync(projectService.GetProjectAsync(projectId));
         if (projectItem is null)
             return NotFound();
 
-        ProjectDetailViewModel? project = await projectService.GetProjectDetailAsync(id);
+        ProjectDetailViewModel? project = await projectService.GetProjectDetailAsync(projectId);
         if (project is null)
             return NotFound();
 
@@ -75,12 +72,9 @@ public class ProjectController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int? projectId, string? returnUrl)
+    public async Task<IActionResult> Delete(int projectId, string? returnUrl)
     {
-        if (projectId is not { } id)
-            return NotFound();
-
-        ProjectItem? projectItem = await LoadAuthorizedAsync(projectService.GetProjectWithTasksAsync(id));
+        ProjectItem? projectItem = await LoadAuthorizedAsync(projectService.GetProjectWithTasksAsync(projectId));
         if (projectItem is null)
             return NotFound();
 
@@ -93,18 +87,15 @@ public class ProjectController(
         this.ShowToast(new ToastMessage(ToastKind.Info, "Project moved to Trash",
             $"{projectItem.Name} and its tasks can be restored from the Trash.",
             ActionLabel: "Undo",
-            ActionUrl: Url.Action(nameof(Restore), new { projectId = id, returnUrl = backUrl })));
+            ActionUrl: Url.Action(nameof(Restore), new { projectId, returnUrl = backUrl })));
         return LocalRedirect(backUrl);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Restore(int? projectId, string? returnUrl)
+    public async Task<IActionResult> Restore(int projectId, string? returnUrl)
     {
-        if (projectId is not { } id)
-            return NotFound();
-
-        ProjectItem? projectItem = await LoadAuthorizedAsync(projectService.GetDeletedProjectWithDeletedTasksAsync(id));
+        ProjectItem? projectItem = await LoadAuthorizedAsync(projectService.GetDeletedProjectWithDeletedTasksAsync(projectId));
         if (projectItem is null)
             return NotFound();
 
@@ -118,12 +109,9 @@ public class ProjectController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Purge(int? projectId, string? returnUrl)
+    public async Task<IActionResult> Purge(int projectId, string? returnUrl)
     {
-        if (projectId is not { } id)
-            return NotFound();
-
-        ProjectItem? projectItem = await LoadAuthorizedAsync(projectService.GetDeletedProjectWithAllTasksAsync(id));
+        ProjectItem? projectItem = await LoadAuthorizedAsync(projectService.GetDeletedProjectWithAllTasksAsync(projectId));
         if (projectItem is null)
             return NotFound();
 

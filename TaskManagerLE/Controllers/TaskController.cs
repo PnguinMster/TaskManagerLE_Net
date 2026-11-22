@@ -86,12 +86,9 @@ public class TaskController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int? taskId, string? returnUrl)
+    public async Task<IActionResult> Delete(int taskId, string? returnUrl)
     {
-        if (taskId is not { } id)
-            return NotFound();
-
-        TaskItem? taskItem = await LoadAuthorizedAsync(taskService.GetTaskWithProjectAsync(id), t => t.Project);
+        TaskItem? taskItem = await LoadAuthorizedAsync(taskService.GetTaskWithProjectAsync(taskId), t => t.Project);
         if (taskItem is null)
             return NotFound();
 
@@ -103,19 +100,16 @@ public class TaskController(
         this.ShowToast(new ToastMessage(ToastKind.Info, "Task moved to Trash",
             $"{taskItem.Name} can be restored from the Trash.",
             ActionLabel: "Undo",
-            ActionUrl: Url.Action(nameof(Restore), new { taskId = id, returnUrl = backUrl })));
+            ActionUrl: Url.Action(nameof(Restore), new { taskId, returnUrl = backUrl })));
         return LocalRedirect(backUrl);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ToggleCompletion(int? taskId, string? returnUrl)
+    public async Task<IActionResult> ToggleCompletion(int taskId, string? returnUrl)
     {
-        if (taskId is not { } id)
-            return NotFound();
-
         TaskItem? taskItem = await LoadAuthorizedAsync(
-            taskService.GetTaskWithProjectAsync(id),
+            taskService.GetTaskWithProjectAsync(taskId),
             t => t.Project);
 
         if (taskItem is null)
@@ -134,23 +128,20 @@ public class TaskController(
             this.ShowToast(new ToastMessage(ToastKind.Success, "Task completed",
                 $"{taskItem.Name} is done.",
                 ActionLabel: "Undo",
-                ActionUrl: Url.Action(nameof(UndoCompletion), new { taskId = id, previousStatus, returnUrl = backUrl })));
+                ActionUrl: Url.Action(nameof(UndoCompletion), new { taskId, previousStatus, returnUrl = backUrl })));
 
         return LocalRedirect(backUrl);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UndoCompletion(int? taskId, TaskStatus previousStatus, string? returnUrl)
+    public async Task<IActionResult> UndoCompletion(int taskId, TaskStatus previousStatus, string? returnUrl)
     {
-        if (taskId is not { } id)
-            return NotFound();
-
         // Model binding accepts any number for an enum, so check it's a real status.
         if (!Enum.IsDefined(previousStatus))
             return BadRequest();
 
-        TaskItem? taskItem = await LoadAuthorizedAsync(taskService.GetTaskWithProjectAsync(id), t => t.Project);
+        TaskItem? taskItem = await LoadAuthorizedAsync(taskService.GetTaskWithProjectAsync(taskId), t => t.Project);
         if (taskItem is null)
             return NotFound();
 
@@ -164,12 +155,9 @@ public class TaskController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Restore(int? taskId, string? returnUrl)
+    public async Task<IActionResult> Restore(int taskId, string? returnUrl)
     {
-        if (taskId is not { } id)
-            return NotFound();
-
-        TaskItem? taskItem = await LoadAuthorizedAsync(taskService.GetDeletedTaskAsync(id), t => t.Project);
+        TaskItem? taskItem = await LoadAuthorizedAsync(taskService.GetDeletedTaskAsync(taskId), t => t.Project);
         if (taskItem is null)
             return NotFound();
 
@@ -181,12 +169,9 @@ public class TaskController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Purge(int? taskId, string? returnUrl)
+    public async Task<IActionResult> Purge(int taskId, string? returnUrl)
     {
-        if (taskId is not { } id)
-            return NotFound();
-
-        TaskItem? taskItem = await LoadAuthorizedAsync(taskService.GetDeletedTaskAsync(id), t => t.Project);
+        TaskItem? taskItem = await LoadAuthorizedAsync(taskService.GetDeletedTaskAsync(taskId), t => t.Project);
         if (taskItem is null)
             return NotFound();
 

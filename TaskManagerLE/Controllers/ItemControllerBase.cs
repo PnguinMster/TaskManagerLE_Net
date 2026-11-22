@@ -7,6 +7,9 @@ namespace TaskManagerLE.Controllers;
 
 public abstract class ItemControllerBase(IAuthorizationService authorizationService) : Controller
 {
+    // Actions take ids as plain int: a missing or non-numeric id binds as 0, no row has id 0, so the
+    // load returns null and the action answers NotFound, the same as for someone else's item.
+
     protected Task<ProjectItem?> LoadAuthorizedAsync(Task<ProjectItem?> loadItem) =>
         LoadAuthorizedAsync(loadItem, static project => project);
 
