@@ -41,7 +41,7 @@ public class TaskController(
             return NotFound();
 
         if (!ModelState.IsValid)
-            return ValidationErrorsResult();
+            return ValidationProblem();
 
         await taskService.AddTaskAsync(model);
         this.ShowToast(new ToastMessage(ToastKind.Success, "Task created",
@@ -69,7 +69,7 @@ public class TaskController(
         }
 
         if (!ModelState.IsValid)
-            return ValidationErrorsResult();
+            return ValidationProblem();
 
         await taskService.UpdateTaskAsync(taskItem, model);
 

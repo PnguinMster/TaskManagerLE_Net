@@ -37,12 +37,15 @@ public class ProjectController(
         return View(project);
     }
 
+    // The create and edit modals are sent with fetch (see submitModalForm in site.js), so the modal stays open.
+    // ValidationProblem() answers with 400 and { errors: { "Name": ["..."] }, ... } (the standard
+    // ProblemDetails format), which site.js shows under each field.
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(ProjectItemCreateViewModel model)
     {
         if (!ModelState.IsValid)
-            return ValidationErrorsResult();
+            return ValidationProblem();
 
         await projectService.AddProjectAsync(model, User.GetUserId());
 
@@ -63,7 +66,7 @@ public class ProjectController(
             return NotFound();
 
         if (!ModelState.IsValid)
-            return ValidationErrorsResult();
+            return ValidationProblem();
 
         await projectService.UpdateProjectAsync(projectItem, model);
         this.ShowToast(new ToastMessage(ToastKind.Success, "Project saved", $"{projectItem.Name} was updated."));
