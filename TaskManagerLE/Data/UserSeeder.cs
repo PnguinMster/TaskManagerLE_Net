@@ -6,8 +6,6 @@ namespace TaskManagerLE.Data;
 
 public static class UserSeeder
 {
-    private const string AdminSection = "SeedAdmin";
-
     public static async Task SeedAsync(IServiceProvider serviceProvider, IConfiguration config)
     {
         var roleManager = serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();
@@ -31,12 +29,14 @@ public static class UserSeeder
     private static async Task SeedAdminAsync(UserManager<ApplicationUser> userManager, IConfiguration config,
         ILogger logger)
     {
-        string? username = config[$"{AdminSection}:UserName"];
-        string? email = config[$"{AdminSection}:Email"];
-        string? password = config[$"{AdminSection}:Password"];
+        // Get<T> returns null when the section doesn't exist at all, so fall back to an empty object.
+        var options = config.GetSection(SeedAdminOptions.SectionName).Get<SeedAdminOptions>() ?? new SeedAdminOptions();
+        string? username = options.UserName;
+        string? email = options.Email;
+        string? password = options.Password;
 
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password)) {
-            logger.LogWarning("Admin seeding skipped: {Section} is not fully configured (UserName, Email, Password).", AdminSection);
+            logger.LogWarning("Admin seeding skipped: {Section} is not fully configured (UserName, Email, Password).", SeedAdminOptions.SectionName);
             return;
         }
 
