@@ -71,4 +71,82 @@ public class ProjectOwnershipTests(TestAppFactory factory) : IClassFixture<TestA
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.False((await factory.FindProjectAsync(aliceProjectId)).IsDeleted);
     }
+
+    // Restore and Purge load with IgnoreQueryFilters, so the soft-delete filter doesn't protect them:
+    // only the ownership check does.
+    [Fact]
+    public async Task Restore_OwnDeletedProject_RedirectsAndRestoresProject()
+    {
+        // Arrange
+        string aliceId = await factory.CreateUserAsync("alice");
+        int projectId = await factory.CreateProjectAsync(aliceId);
+        await factory.SoftDeleteProjectAsync(projectId, aliceId);
+        HttpClient alice = factory.CreateClientFor(aliceId);
+
+        // Act
+        HttpResponseMessage response = await alice.PostFormAsync("/Project/Restore",
+            new() { ["projectId"] = projectId.ToString() });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.False((await factory.FindProjectAsync(projectId)).IsDeleted);
+    }
+
+    [Fact]
+    public async Task Restore_OtherUsersDeletedProject_ReturnsNotFoundAndProjectStaysDeleted()
+    {
+        // Arrange
+        string aliceId = await factory.CreateUserAsync("alice");
+        string bobId = await factory.CreateUserAsync("bob");
+        int aliceProjectId = await factory.CreateProjectAsync(aliceId);
+        await factory.SoftDeleteProjectAsync(aliceProjectId, aliceId);
+        HttpClient bob = factory.CreateClientFor(bobId);
+
+        // Act
+        HttpResponseMessage response = await bob.PostFormAsync("/Project/Restore",
+            new() { ["projectId"] = aliceProjectId.ToString() });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.True((await factory.FindProjectAsync(aliceProjectId)).IsDeleted);
+    }
+
+    [Fact]
+    public async Task Purge_OwnDeletedProject_RedirectsAndRemovesProject()
+    {
+        // Arrange
+        string aliceId = await factory.CreateUserAsync("alice");
+        int projectId = await factory.CreateProjectAsync(aliceId);
+        await factory.SoftDeleteProjectAsync(projectId, aliceId);
+        HttpClient alice = factory.CreateClientFor(aliceId);
+
+        // Act
+        HttpResponseMessage response = await alice.PostFormAsync("/Project/Purge",
+            new() { ["projectId"] = projectId.ToString() });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.False(await factory.ProjectExistsAsync(projectId));
+    }
+
+    [Fact]
+    public async Task Purge_OtherUsersDeletedProject_ReturnsNotFoundAndProjectAndTasksStillExist()
+    {
+        // Arrange: a project purge also removes its tasks, so check those survive too.
+        string aliceId = await factory.CreateUserAsync("alice");
+        string bobId = await factory.CreateUserAsync("bob");
+        int aliceProjectId = await factory.CreateProjectAsync(aliceId);
+        int aliceTaskId = await factory.CreateTaskAsync(aliceProjectId);
+        await factory.SoftDeleteProjectAsync(aliceProjectId, aliceId);
+        HttpClient bob = factory.CreateClientFor(bobId);
+
+        // Act
+        HttpResponseMessage response = await bob.PostFormAsync("/Project/Purge",
+            new() { ["projectId"] = aliceProjectId.ToString() });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.True(await factory.ProjectExistsAsync(aliceProjectId));
+        Assert.True(await factory.TaskExistsAsync(aliceTaskId));
+    }
 }

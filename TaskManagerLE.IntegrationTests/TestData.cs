@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TaskManagerLE.Data;
 using TaskManagerLE.Models;
+using TaskManagerLE.Services;
 
 namespace TaskManagerLE.IntegrationTests;
 
@@ -47,6 +48,43 @@ public static class TestData
         await context.SaveChangesAsync();
 
         return task.Id;
+    }
+
+    // Puts items in the trash through the real services, so the data matches what the app creates
+    // (e.g. a project's tasks share its deletion time, which Restore relies on).
+    public static async Task SoftDeleteTaskAsync(this TestAppFactory factory, int taskId, string deletedByUserId)
+    {
+        using IServiceScope scope = factory.Services.CreateScope();
+        var taskService = scope.ServiceProvider.GetRequiredService<TaskService>();
+
+        TaskItem task = await taskService.GetTaskWithProjectAsync(taskId)
+            ?? throw new InvalidOperationException($"Task {taskId} not found.");
+        await taskService.DeleteTaskAsync(task, deletedByUserId);
+    }
+
+    public static async Task SoftDeleteProjectAsync(this TestAppFactory factory, int projectId, string deletedByUserId)
+    {
+        using IServiceScope scope = factory.Services.CreateScope();
+        var projectService = scope.ServiceProvider.GetRequiredService<ProjectService>();
+
+        ProjectItem project = await projectService.GetProjectWithTasksAsync(projectId)
+            ?? throw new InvalidOperationException($"Project {projectId} not found.");
+        await projectService.DeleteProjectAsync(project, deletedByUserId);
+    }
+
+    // For Purge tests: FindTaskAsync/FindProjectAsync throw once the row is gone.
+    public static async Task<bool> TaskExistsAsync(this TestAppFactory factory, int taskId)
+    {
+        using IServiceScope scope = factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.TaskItems.IgnoreQueryFilters().AnyAsync(t => t.Id == taskId);
+    }
+
+    public static async Task<bool> ProjectExistsAsync(this TestAppFactory factory, int projectId)
+    {
+        using IServiceScope scope = factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.ProjectItems.IgnoreQueryFilters().AnyAsync(p => p.Id == projectId);
     }
 
     // IgnoreQueryFilters also finds soft-deleted rows, which the global filter would hide.

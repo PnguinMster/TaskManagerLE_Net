@@ -82,6 +82,104 @@ public class TaskOwnershipTests(TestAppFactory factory) : IClassFixture<TestAppF
         Assert.Equal(bobProjectId, (await factory.FindTaskAsync(bobTaskId)).ProjectId);
     }
 
+    // Restore and Purge load with IgnoreQueryFilters, so the soft-delete filter doesn't protect them:
+    // only the ownership check does.
+    [Fact]
+    public async Task Restore_OwnDeletedTask_RedirectsAndRestoresTask()
+    {
+        // Arrange
+        string aliceId = await factory.CreateUserAsync("alice");
+        int projectId = await factory.CreateProjectAsync(aliceId);
+        int taskId = await factory.CreateTaskAsync(projectId);
+        await factory.SoftDeleteTaskAsync(taskId, aliceId);
+        HttpClient alice = factory.CreateClientFor(aliceId);
+
+        // Act
+        HttpResponseMessage response = await alice.PostFormAsync("/Task/Restore",
+            new() { ["taskId"] = taskId.ToString() });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.False((await factory.FindTaskAsync(taskId)).IsDeleted);
+    }
+
+    [Fact]
+    public async Task Restore_DeletedTaskInOtherUsersProject_ReturnsNotFoundAndTaskStaysDeleted()
+    {
+        // Arrange
+        string aliceId = await factory.CreateUserAsync("alice");
+        string bobId = await factory.CreateUserAsync("bob");
+        int aliceProjectId = await factory.CreateProjectAsync(aliceId);
+        int aliceTaskId = await factory.CreateTaskAsync(aliceProjectId);
+        await factory.SoftDeleteTaskAsync(aliceTaskId, aliceId);
+        HttpClient bob = factory.CreateClientFor(bobId);
+
+        // Act
+        HttpResponseMessage response = await bob.PostFormAsync("/Task/Restore",
+            new() { ["taskId"] = aliceTaskId.ToString() });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.True((await factory.FindTaskAsync(aliceTaskId)).IsDeleted);
+    }
+
+    [Fact]
+    public async Task Purge_OwnDeletedTask_RedirectsAndRemovesTask()
+    {
+        // Arrange
+        string aliceId = await factory.CreateUserAsync("alice");
+        int projectId = await factory.CreateProjectAsync(aliceId);
+        int taskId = await factory.CreateTaskAsync(projectId);
+        await factory.SoftDeleteTaskAsync(taskId, aliceId);
+        HttpClient alice = factory.CreateClientFor(aliceId);
+
+        // Act
+        HttpResponseMessage response = await alice.PostFormAsync("/Task/Purge",
+            new() { ["taskId"] = taskId.ToString() });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.False(await factory.TaskExistsAsync(taskId));
+    }
+
+    [Fact]
+    public async Task Purge_DeletedTaskInOtherUsersProject_ReturnsNotFoundAndTaskStillExists()
+    {
+        // Arrange
+        string aliceId = await factory.CreateUserAsync("alice");
+        string bobId = await factory.CreateUserAsync("bob");
+        int aliceProjectId = await factory.CreateProjectAsync(aliceId);
+        int aliceTaskId = await factory.CreateTaskAsync(aliceProjectId);
+        await factory.SoftDeleteTaskAsync(aliceTaskId, aliceId);
+        HttpClient bob = factory.CreateClientFor(bobId);
+
+        // Act
+        HttpResponseMessage response = await bob.PostFormAsync("/Task/Purge",
+            new() { ["taskId"] = aliceTaskId.ToString() });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.True(await factory.TaskExistsAsync(aliceTaskId));
+    }
+
+    [Fact]
+    public async Task Purge_ActiveTask_ReturnsNotFoundAndTaskStillExists()
+    {
+        // Arrange: the owner, so only the "must be in the trash first" rule can stop this.
+        string aliceId = await factory.CreateUserAsync("alice");
+        int projectId = await factory.CreateProjectAsync(aliceId);
+        int taskId = await factory.CreateTaskAsync(projectId);
+        HttpClient alice = factory.CreateClientFor(aliceId);
+
+        // Act
+        HttpResponseMessage response = await alice.PostFormAsync("/Task/Purge",
+            new() { ["taskId"] = taskId.ToString() });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.True(await factory.TaskExistsAsync(taskId));
+    }
+
     // The fields TaskItemUpdateViewModel needs to pass validation. Priority and Status are left out,
     // so they bind to their defaults (Low, ToDo).
     private static Dictionary<string, string> UpdateForm(int taskId, int projectId) => new()
