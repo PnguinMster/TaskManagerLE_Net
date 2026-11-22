@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using TaskManagerLE.Models;
+using TaskManagerLE.Models.Enums;
 
 namespace TaskManagerLE.Controllers;
 
@@ -22,13 +23,20 @@ public static class ToastExtensions
 
     // TempData only stores simple values (strings, numbers), so the toasts go in as one JSON list.
     // Calling this more than once before redirecting queues several toasts; past 3, the oldest is dropped.
-    public static void ShowToast(this Controller controller, ToastMessage toast)
+    // actionLabel + actionUrl add a button (e.g. "Undo"), see ToastMessage.
+    public static void ShowToast(
+        this Controller controller,
+        ToastKind kind,
+        string title,
+        string? message = null,
+        string? actionLabel = null,
+        string? actionUrl = null)
     {
         var toasts = controller.TempData[TempDataKey] is string json
             ? JsonSerializer.Deserialize<List<ToastMessage>>(json, JsonOptions) ?? []
             : [];
 
-        toasts.Add(toast);
+        toasts.Add(new ToastMessage(kind, title, message, actionLabel, actionUrl));
         if (toasts.Count > MaxToasts)
             toasts.RemoveAt(0);
 

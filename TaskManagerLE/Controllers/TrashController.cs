@@ -30,8 +30,8 @@ public class TrashController(TrashService trashService) : Controller
             return BadRequest();
 
         await trashService.EmptyTrashAsync(User.GetUserId(), User.IsAdmin());
-        this.ShowToast(new ToastMessage(ToastKind.Info, "Trash emptied",
-            "Everything in it was permanently deleted."));
+        this.ShowToast(ToastKind.Info, "Trash emptied",
+            "Everything in it was permanently deleted.");
         return RedirectToAction(nameof(Index));
     }
 
@@ -50,10 +50,10 @@ public class TrashController(TrashService trashService) : Controller
         if (canUndo)
             TempData[UndoRestoreAllKey] = JsonSerializer.Serialize(restored);
 
-        this.ShowToast(new ToastMessage(ToastKind.Success, "Trash restored",
+        this.ShowToast(ToastKind.Success, "Trash restored",
             CountMessage(projects, tasks, "back."),
-            ActionLabel: canUndo ? "Undo" : null,
-            ActionUrl: canUndo ? Url.Action(nameof(UndoRestoreAll)) : null));
+            actionLabel: canUndo ? "Undo" : null,
+            actionUrl: canUndo ? Url.Action(nameof(UndoRestoreAll)) : null);
 
         return RedirectToAction(nameof(Index));
     }
@@ -70,8 +70,8 @@ public class TrashController(TrashService trashService) : Controller
 
         var (projects, tasks) = await trashService.UndoRestoreAllAsync(restored, User.GetUserId(), User.IsAdmin());
         if (projects + tasks > 0)
-            this.ShowToast(new ToastMessage(ToastKind.Info, "Restore undone",
-                CountMessage(projects, tasks, "back in the Trash.")));
+            this.ShowToast(ToastKind.Info, "Restore undone",
+                CountMessage(projects, tasks, "back in the Trash."));
 
         return RedirectToAction(nameof(Index));
     }

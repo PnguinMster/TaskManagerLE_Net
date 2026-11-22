@@ -44,8 +44,8 @@ public class TaskController(
             return ValidationProblem();
 
         await taskService.AddTaskAsync(model);
-        this.ShowToast(new ToastMessage(ToastKind.Success, "Task created",
-            $"{model.Name} was added to {projectItem.Name}."));
+        this.ShowToast(ToastKind.Success, "Task created",
+            $"{model.Name} was added to {projectItem.Name}.");
         return Ok();
     }
 
@@ -76,10 +76,10 @@ public class TaskController(
         // The task leaves the board it was on, so say where it went. TempData is saved with any
         // response, not just redirects, so the toast shows after site.js reloads the page.
         if (targetProject is not null)
-            this.ShowToast(new ToastMessage(ToastKind.Success, "Task moved",
-                $"{taskItem.Name} is now in {targetProject.Name}."));
+            this.ShowToast(ToastKind.Success, "Task moved",
+                $"{taskItem.Name} is now in {targetProject.Name}.");
         else
-            this.ShowToast(new ToastMessage(ToastKind.Success, "Task saved", $"{taskItem.Name} was updated."));
+            this.ShowToast(ToastKind.Success, "Task saved", $"{taskItem.Name} was updated.");
 
         return Ok();
     }
@@ -97,10 +97,10 @@ public class TaskController(
         // Back to the page the delete came from (Tasks or a project's board), and Undo returns there too.
         string backUrl = this.LocalUrlOr(returnUrl, Url.Action(nameof(Index))!);
 
-        this.ShowToast(new ToastMessage(ToastKind.Info, "Task moved to Trash",
+        this.ShowToast(ToastKind.Info, "Task moved to Trash",
             $"{taskItem.Name} can be restored from the Trash.",
-            ActionLabel: "Undo",
-            ActionUrl: Url.Action(nameof(Restore), new { taskId, returnUrl = backUrl })));
+            actionLabel: "Undo",
+            actionUrl: Url.Action(nameof(Restore), new { taskId, returnUrl = backUrl }));
         return LocalRedirect(backUrl);
     }
 
@@ -125,10 +125,10 @@ public class TaskController(
         // Completing offers Undo on every page, so a stray click is easy to take back (on Home the
         // task also drops off the list). Un-completing needs no Undo: just tick the box again.
         if (taskItem.Status == TaskStatus.Done)
-            this.ShowToast(new ToastMessage(ToastKind.Success, "Task completed",
+            this.ShowToast(ToastKind.Success, "Task completed",
                 $"{taskItem.Name} is done.",
-                ActionLabel: "Undo",
-                ActionUrl: Url.Action(nameof(UndoCompletion), new { taskId, previousStatus, returnUrl = backUrl })));
+                actionLabel: "Undo",
+                actionUrl: Url.Action(nameof(UndoCompletion), new { taskId, previousStatus, returnUrl = backUrl }));
 
         return LocalRedirect(backUrl);
     }
@@ -162,7 +162,7 @@ public class TaskController(
             return NotFound();
 
         await taskService.RestoreTaskAsync(taskItem);
-        this.ShowToast(new ToastMessage(ToastKind.Success, "Task restored", $"{taskItem.Name} is back."));
+        this.ShowToast(ToastKind.Success, "Task restored", $"{taskItem.Name} is back.");
 
         return this.RedirectToLocal(returnUrl, RedirectToAction(nameof(TrashController.Index), "Trash"));
     }
@@ -178,8 +178,8 @@ public class TaskController(
         await taskService.PurgeTaskAsync(taskItem);
 
         // No Undo: the row is gone from the database.
-        this.ShowToast(new ToastMessage(ToastKind.Info, "Task deleted",
-            $"{taskItem.Name} was permanently deleted."));
+        this.ShowToast(ToastKind.Info, "Task deleted",
+            $"{taskItem.Name} was permanently deleted.");
 
         // The Trash page sends a returnUrl.
         return this.RedirectToLocal(returnUrl, RedirectToAction(nameof(TrashController.Index), "Trash"));

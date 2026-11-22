@@ -47,8 +47,8 @@ public class ProjectController(
         await projectService.AddProjectAsync(model, User.GetUserId());
 
         // TempData is saved with any response, so the toast shows after site.js reloads the page.
-        this.ShowToast(new ToastMessage(ToastKind.Success, "Project created",
-            $"{model.Name} was added."));
+        this.ShowToast(ToastKind.Success, "Project created",
+            $"{model.Name} was added.");
         return Ok();
     }
 
@@ -66,7 +66,7 @@ public class ProjectController(
             return ValidationProblem();
 
         await projectService.UpdateProjectAsync(projectItem, model);
-        this.ShowToast(new ToastMessage(ToastKind.Success, "Project saved", $"{projectItem.Name} was updated."));
+        this.ShowToast(ToastKind.Success, "Project saved", $"{projectItem.Name} was updated.");
         return Ok();
     }
 
@@ -84,10 +84,10 @@ public class ProjectController(
         // The Detail page sends no returnUrl: that project's page is gone now, so it falls back to Index.
         string backUrl = this.LocalUrlOr(returnUrl, Url.Action(nameof(Index))!);
 
-        this.ShowToast(new ToastMessage(ToastKind.Info, "Project moved to Trash",
+        this.ShowToast(ToastKind.Info, "Project moved to Trash",
             $"{projectItem.Name} and its tasks can be restored from the Trash.",
-            ActionLabel: "Undo",
-            ActionUrl: Url.Action(nameof(Restore), new { projectId, returnUrl = backUrl })));
+            actionLabel: "Undo",
+            actionUrl: Url.Action(nameof(Restore), new { projectId, returnUrl = backUrl }));
         return LocalRedirect(backUrl);
     }
 
@@ -100,8 +100,8 @@ public class ProjectController(
             return NotFound();
 
         await projectService.RestoreProjectAsync(projectItem);
-        this.ShowToast(new ToastMessage(ToastKind.Success, "Project restored",
-            $"{projectItem.Name} and its tasks are back."));
+        this.ShowToast(ToastKind.Success, "Project restored",
+            $"{projectItem.Name} and its tasks are back.");
 
         // Undo from a toast sends the user back where they were.
         return this.RedirectToLocal(returnUrl, RedirectToAction(nameof(TrashController.Index), "Trash"));
@@ -118,8 +118,8 @@ public class ProjectController(
         await projectService.PurgeProjectAsync(projectItem);
 
         // No Undo: the rows are gone from the database.
-        this.ShowToast(new ToastMessage(ToastKind.Info, "Project deleted",
-            $"{projectItem.Name} and its tasks were permanently deleted."));
+        this.ShowToast(ToastKind.Info, "Project deleted",
+            $"{projectItem.Name} and its tasks were permanently deleted.");
 
         // The Trash page sends a returnUrl.
         return this.RedirectToLocal(returnUrl, RedirectToAction(nameof(TrashController.Index), "Trash"));

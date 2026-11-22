@@ -79,18 +79,18 @@ public class ProfileController(
 
             // The username (if changed) is already saved at this point, so say so either way.
             if (userNameChanged)
-                this.ShowToast(new ToastMessage(ToastKind.Success, "Username saved"));
+                this.ShowToast(ToastKind.Success, "Username saved");
 
             // The email stays the old one until the link is opened, so say which address is waiting.
             if (sent)
-                this.ShowToast(new ToastMessage(ToastKind.Info, "Confirmation link sent",
-                    $"We sent a link to {newEmail}. Your email changes once you open it."));
+                this.ShowToast(ToastKind.Info, "Confirmation link sent",
+                    $"We sent a link to {newEmail}. Your email changes once you open it.");
             else
-                this.ShowToast(new ToastMessage(ToastKind.Error, "Email not changed",
-                    "We couldn't send the confirmation link. Please try again later."));
+                this.ShowToast(ToastKind.Error, "Email not changed",
+                    "We couldn't send the confirmation link. Please try again later.");
         }
         else {
-            this.ShowToast(new ToastMessage(ToastKind.Success, "Profile saved"));
+            this.ShowToast(ToastKind.Success, "Profile saved");
         }
 
         await signInManager.RefreshSignInAsync(user);
@@ -131,7 +131,7 @@ public class ProfileController(
 
         // Changing the password rotates the security stamp; refreshing keeps this user signed in.
         await signInManager.RefreshSignInAsync(user);
-        this.ShowToast(new ToastMessage(ToastKind.Success, "Password changed"));
+        this.ShowToast(ToastKind.Success, "Password changed");
         return RedirectToAction(nameof(Index));
     }
 
@@ -158,8 +158,8 @@ public class ProfileController(
 
         var result = await userManager.ChangeEmailAsync(user, email, token);
         if (!result.Succeeded) {
-            this.ShowToast(new ToastMessage(ToastKind.Error, "Email not changed",
-                "We couldn't confirm that email change. Please request it again."));
+            this.ShowToast(ToastKind.Error, "Email not changed",
+                "We couldn't confirm that email change. Please request it again.");
             return RedirectToAction(nameof(Index));
         }
 
@@ -168,7 +168,7 @@ public class ProfileController(
         if (userManager.GetUserId(User) == user.Id)
             await signInManager.RefreshSignInAsync(user);
 
-        this.ShowToast(new ToastMessage(ToastKind.Success, "Email confirmed", $"Your email is now {email}."));
+        this.ShowToast(ToastKind.Success, "Email confirmed", $"Your email is now {email}.");
         return RedirectToAction(nameof(Index));
     }
 

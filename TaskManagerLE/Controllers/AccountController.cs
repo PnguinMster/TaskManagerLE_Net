@@ -244,7 +244,7 @@ public class AccountController(
 
     private RedirectToActionResult ResetPasswordDone()
     {
-        this.ShowToast(new ToastMessage(ToastKind.Success, "Password reset", "You can log in now."));
+        this.ShowToast(ToastKind.Success, "Password reset", "You can log in now.");
         return RedirectToAction(nameof(Login));
     }
 
