@@ -90,17 +90,14 @@ public class AccountController(
 
         if (emailChanged) {
             var code = await userManager.GenerateChangeEmailTokenAsync(user, newEmail);
-
-            var callbackUrl = Url.Action(
-                nameof(ConfirmEmailChange),
-                "Account",
+            string link = EmailLink(nameof(ConfirmEmailChange),
                 new { userId = user.Id, email = newEmail, code = EncodeToken(code) },
-                protocol: Request.Scheme);
+                "clicking here");
 
             bool sent = await TrySendEmailAsync(
                 newEmail,
                 "Confirm your new email address",
-                $"Confirm your new email address by <a href='{HtmlEncoder.Default.Encode(callbackUrl!)}'>clicking here</a>.");
+                $"Confirm your new email address by {link}.");
 
             // The username (if changed) is already saved at this point, so say so either way.
             if (userNameChanged)
@@ -242,6 +239,15 @@ public class AccountController(
 
         foreach (var validator in userManager.PasswordValidators)
             addErrors(await validator.ValidateAsync(userManager, user, password));
+    }
+
+    // Builds an <a> tag to an Account action for an email body. The link must be absolute (protocol:
+    // Request.Scheme), since it's opened from a mail app, not from a page on this site. Both parts are
+    // HTML-encoded: the URL holds user input (e.g. the new email address), which must not become markup.
+    private string EmailLink(string action, object routeValues, string linkText)
+    {
+        string url = Url.Action(action, "Account", routeValues, protocol: Request.Scheme)!;
+        return $"<a href='{HtmlEncoder.Default.Encode(url)}'>{HtmlEncoder.Default.Encode(linkText)}</a>";
     }
 
     // Identity tokens can contain '+', '/' and '=', which get mangled in a URL. Links carry them
@@ -445,19 +451,16 @@ public class AccountController(
         var user = await userManager.FindByEmailAsync(model.Email.Trim());
         if (user is not null) {
             var code = await userManager.GeneratePasswordResetTokenAsync(user);
-
-            var callbackUrl = Url.Action(
-                nameof(ResetPassword),
-                "Account",
+            string link = EmailLink(nameof(ResetPassword),
                 new { email = user.Email, code = EncodeToken(code) },
-                protocol: Request.Scheme);
+                "clicking here");
 
             // A failure is logged but not shown: showing an error only for real accounts would reveal
             // which emails have one, which the same-page-either-way rule below exists to prevent.
             await TrySendEmailAsync(
                 user.Email!,
                 "Reset your password",
-                $"Reset your password by <a href='{HtmlEncoder.Default.Encode(callbackUrl!)}'>clicking here</a>.");
+                $"Reset your password by {link}.");
         }
 
         // Same page whether or not the email exists, so nobody can use this form to find out who has an account.
