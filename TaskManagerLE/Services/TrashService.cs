@@ -35,11 +35,10 @@ public class TrashService(ApplicationDbContext context, TimeProvider timeProvide
 
         // Only tasks deleted on their own. Tasks of a deleted project come back with the project,
         // and restoring one alone would leave it hidden under a still-deleted project.
-        List<TrashItemViewModel> tasks = await context.TaskItems
+        // TrashedTasks minus the ones whose project is deleted leaves exactly the tasks deleted on their own.
+        List<TrashItemViewModel> tasks = await TrashedTasks(userId, isAdmin)
+            .Where(t => !t.Project.IsDeleted)
             .AsNoTracking()
-            .IgnoreQueryFilters()
-            .Where(t => t.IsDeleted && !t.Project.IsDeleted)
-            .VisibleTo(userId, isAdmin)
             .Select(t => new TrashItemViewModel
             {
                 IsProject = false,
