@@ -23,9 +23,9 @@ public static class ProjectStatusExtensions
             ProjectStatus.OnHold => ("badge-amber", "is-amber", "text-amber"),
             ProjectStatus.Completed => ("badge-green", "is-green", "text-green"),
             ProjectStatus.Cancelled => ("badge-rose", "is-rose", "text-rose"),
-            ProjectStatus.Archived => ("badge-muted", "is-muted", "muted"),
-            // Enums can hold any int (e.g. a value added later), so the compiler wants a fallback.
-            _ => ("badge-muted", "is-muted", "muted")
+            // Enums can hold any int (e.g. a value added later), so the compiler wants a fallback (_).
+            // Unknown values look like Archived: muted.
+            ProjectStatus.Archived or _ => ("badge-muted", "is-muted", "muted")
         };
 
         return new ProjectStatusStyle(status.GetDisplayName(), badgeClass, progressClass, textClass);
