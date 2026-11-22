@@ -22,8 +22,10 @@ public sealed class TestDatabase : IDisposable
         _connection = new SqliteConnection("DataSource=:memory:");
         _connection.Open();
 
+        // The retrying strategy makes SQLite follow the same transaction rule as the real app.
         _options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseSqlite(_connection)
+            .UseSqlite(_connection, sqlite =>
+                sqlite.ExecutionStrategy(dependencies => new RetryingTestExecutionStrategy(dependencies)))
             .Options;
 
         // Builds the tables from the EF model (not from the SQL Server migrations).

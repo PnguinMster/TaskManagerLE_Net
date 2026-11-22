@@ -466,7 +466,9 @@ public class AccountController(
 
     [HttpGet]
     [AllowAnonymous]
-    public IActionResult CheckEmail(string email) => View(email);
+    // "model:" is needed: View(email) would pick the View(string viewName) overload and look for a
+    // view named after the email address.
+    public IActionResult CheckEmail(string email) => View(model: email);
 
     [HttpGet]
     [AllowAnonymous]
