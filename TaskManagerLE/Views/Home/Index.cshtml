@@ -74,7 +74,7 @@
                         // The progress colours come from _ProgressBar, so only the badge parts are needed here.
                         var (statusLabel, badgeClass, _, _) = project.Status.GetStyle();
                         var progress = new ProgressBarViewModel(project.CompletedTaskCount, project.TotalTaskCount,
-                            project.ProgressPercent, project.Status, project.Name);
+                            project.Status, project.Name);
 
                         <a class="card card-outline dashboard-project-card"
                            asp-controller="Project"
@@ -237,7 +237,7 @@ else {
 
         @* Static copy of the logged-in "dashboard-overview" markup above, with sample data.
            Cards are divs (not links) and checkboxes have no form, because nothing here is real.
-           The progress uses the same _ProgressBar as the real cards; ProgressMath gives the same rounding. *@
+           The progress uses the same _ProgressBar as the real cards, so the rounding matches too. *@
         <div class="card dashboard-overview preview-frame">
             <section class="dashboard-projects">
                 <div class="section-head">
@@ -258,7 +258,7 @@ else {
 
                         @* Single quotes around model so the C# string inside can use double quotes. *@
                         <partial name="_ProgressBar"
-                                 model='new ProgressBarViewModel(5, 8, ProgressMath.Percent(5, 8), ProjectStatus.Active, "Website Redesign")' />
+                                 model='new ProgressBarViewModel(5, 8, ProjectStatus.Active, "Website Redesign")' />
                     </div>
 
                     <div class="card card-outline dashboard-project-card">
@@ -272,7 +272,7 @@ else {
                         </p>
 
                         <partial name="_ProgressBar"
-                                 model='new ProgressBarViewModel(2, 4, ProgressMath.Percent(2, 4), ProjectStatus.OnHold, "Onboarding Flow")' />
+                                 model='new ProgressBarViewModel(2, 4, ProjectStatus.OnHold, "Onboarding Flow")' />
                     </div>
                 </div>
             </section>

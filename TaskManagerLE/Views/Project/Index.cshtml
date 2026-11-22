@@ -219,7 +219,7 @@ else {
             // The progress colours come from _ProgressBar, so only the badge parts are needed here.
             var (statusLabel, badgeClass, _, _) = project.Status.GetStyle();
             var progress = new ProgressBarViewModel(project.CompletedTaskCount, project.TotalTaskCount,
-                project.ProgressPercent, project.Status, project.Name);
+                project.Status, project.Name);
 
             <div class="card card-outline project-card"
                  data-project-item="@StatusKey(project.Status)"
@@ -286,7 +286,7 @@ else {
                 @foreach (var project in projects) {
                     var (statusLabel, badgeClass, _, _) = project.Status.GetStyle();
                     var progress = new ProgressBarViewModel(project.CompletedTaskCount, project.TotalTaskCount,
-                        project.ProgressPercent, project.Status, project.Name);
+                        project.Status, project.Name);
 
                     <div class="data-row"
                          data-project-item="@StatusKey(project.Status)"
