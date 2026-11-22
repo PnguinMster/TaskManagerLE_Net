@@ -1,4 +1,4 @@
-namespace TaskManagerLE.Models;
+namespace TaskManagerLE.ViewModels;
 
 public class TrashSummaryViewModel
 {

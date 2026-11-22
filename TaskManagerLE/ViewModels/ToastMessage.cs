@@ -1,6 +1,6 @@
 using TaskManagerLE.Models.Enums;
 
-namespace TaskManagerLE.Models;
+namespace TaskManagerLE.ViewModels;
 
 // A toast for the next page the user sees. Stored in TempData so it survives the redirect
 // after a POST (see ToastExtensions), then shown by site.js.

@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using TaskManagerLE.Models;
 
-namespace TaskManagerLE.Models;
+namespace TaskManagerLE.ViewModels;
 
 public class RegisterViewModel
 {

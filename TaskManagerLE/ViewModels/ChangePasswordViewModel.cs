@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace TaskManagerLE.Models;
+namespace TaskManagerLE.ViewModels;
 
 // Posted only by the "Change password" card on the Profile page.
 public class ChangePasswordViewModel

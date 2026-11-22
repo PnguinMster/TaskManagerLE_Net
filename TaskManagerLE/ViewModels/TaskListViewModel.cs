@@ -1,7 +1,7 @@
 using TaskManagerLE.Extensions;
 using TaskManagerLE.Models.Enums;
 
-namespace TaskManagerLE.Models;
+namespace TaskManagerLE.ViewModels;
 
 public class TaskListViewModel
 {

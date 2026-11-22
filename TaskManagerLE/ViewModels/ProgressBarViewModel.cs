@@ -1,7 +1,7 @@
 using TaskManagerLE.Helpers;
 using TaskManagerLE.Models.Enums;
 
-namespace TaskManagerLE.Models;
+namespace TaskManagerLE.ViewModels;
 
 // What the shared _ProgressBar partial needs, so project cards, list rows and the home page all show
 // progress the same way. Status picks the colour; ProjectName goes into the screen reader label.

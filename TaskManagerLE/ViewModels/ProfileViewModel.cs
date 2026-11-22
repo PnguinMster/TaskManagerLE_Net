@@ -1,7 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using TaskManagerLE.Models;
 
-namespace TaskManagerLE.Models;
+namespace TaskManagerLE.ViewModels;
 
 public class ProfileViewModel
 {

@@ -1,4 +1,4 @@
-namespace TaskManagerLE.Models;
+namespace TaskManagerLE.ViewModels;
 
 // One row on the Trash page: either a deleted project or a task deleted on its own.
 public class TrashItemViewModel

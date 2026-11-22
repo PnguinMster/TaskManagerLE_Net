@@ -1,4 +1,4 @@
-namespace TaskManagerLE.Models;
+namespace TaskManagerLE.ViewModels;
 
 // Settings for the shared _ConfirmDialog partial (move to trash, delete forever).
 // `required` makes the compiler insist every caller sets each one.

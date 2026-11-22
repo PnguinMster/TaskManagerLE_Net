@@ -1,4 +1,4 @@
-namespace TaskManagerLE.Models;
+namespace TaskManagerLE.ViewModels;
 
 // Settings for the shared _NoResults partial (the "nothing matches your filters" box).
 public class NoResultsViewModel

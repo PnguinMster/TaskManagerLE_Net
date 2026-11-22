@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
-using TaskManagerLE.Models;
 using TaskManagerLE.Models.Enums;
+using TaskManagerLE.ViewModels;
 
 namespace TaskManagerLE.Controllers;
 

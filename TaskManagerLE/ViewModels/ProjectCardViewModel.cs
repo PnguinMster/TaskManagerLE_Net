@@ -2,7 +2,7 @@ using TaskManagerLE.Extensions;
 using TaskManagerLE.Helpers;
 using TaskManagerLE.Models.Enums;
 
-namespace TaskManagerLE.Models;
+namespace TaskManagerLE.ViewModels;
 
 public class ProjectCardViewModel
 {

@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace TaskManagerLE.Models;
+namespace TaskManagerLE.ViewModels;
 
 public class ForgotPasswordViewModel
 {
