@@ -17,7 +17,6 @@ public class AccountController(
     SignInManager<ApplicationUser> signInManager,
     UserManager<ApplicationUser> userManager,
     IEmailSender emailSender,
-    TimeProvider timeProvider,
     ILogger<AccountController> logger) : Controller
 {
     [HttpGet]
@@ -98,7 +97,6 @@ public class AccountController(
         {
             UserName = model.UserName,
             Email = model.Email,
-            CreatedAtUtc = timeProvider.GetUtcNow().UtcDateTime,
         };
 
         // Run Identity's checks before the IsValid test so every problem shows at once,

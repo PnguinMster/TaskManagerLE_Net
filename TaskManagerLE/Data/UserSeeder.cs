@@ -12,11 +12,10 @@ public static class UserSeeder
     {
         var roleManager = serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();
         var userManager = serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var timeProvider = serviceProvider.GetRequiredService<TimeProvider>();
         ILogger logger = serviceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(UserSeeder));
 
         await SeedRolesAsync(roleManager);
-        await SeedAdminAsync(userManager, config, timeProvider, logger);
+        await SeedAdminAsync(userManager, config, logger);
     }
 
     private static async Task SeedRolesAsync(RoleManager<IdentityRole> roleManager)
@@ -30,7 +29,7 @@ public static class UserSeeder
     }
 
     private static async Task SeedAdminAsync(UserManager<ApplicationUser> userManager, IConfiguration config,
-        TimeProvider timeProvider, ILogger logger)
+        ILogger logger)
     {
         string? username = config[$"{AdminSection}:UserName"];
         string? email = config[$"{AdminSection}:Email"];
@@ -49,7 +48,6 @@ public static class UserSeeder
                 UserName = username,
                 Email = email,
                 EmailConfirmed = true,
-                CreatedAtUtc = timeProvider.GetUtcNow().UtcDateTime,
             };
 
             EnsureSucceeded(await userManager.CreateAsync(admin, password), $"create admin user '{email}'");

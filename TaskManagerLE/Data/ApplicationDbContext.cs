@@ -31,6 +31,13 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 entityEntry.Entity.UpdatedAtUtc = now;
         }
 
+        // Users don't derive from ItemBase, so they get their own loop. UserManager.CreateAsync saves
+        // through this method too, so new accounts are stamped here like projects and tasks.
+        foreach (var userEntry in ChangeTracker.Entries<ApplicationUser>()) {
+            if (userEntry.State == EntityState.Added)
+                userEntry.Entity.CreatedAtUtc = now;
+        }
+
         return base.SaveChangesAsync(cancellationToken);
     }
 }
