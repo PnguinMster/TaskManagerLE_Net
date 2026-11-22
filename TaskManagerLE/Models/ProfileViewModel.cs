@@ -9,7 +9,7 @@ public class ProfileViewModel
     public string Email { get; set; } = string.Empty;
     public DateTime MemberSinceUtc { get; set; }
 
-    [Required]
+    [Required(ErrorMessage = "Enter a username.")]
     [StringLength(UserConstraints.UserNameMaxLength, MinimumLength = UserConstraints.UserNameMinLength,
         ErrorMessage = "Username must be between {2} and {1} characters.")]
     [Display(Name = "Username")]
