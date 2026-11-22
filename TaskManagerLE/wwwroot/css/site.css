@@ -1804,7 +1804,7 @@ dialog.modal::backdrop {
     gap: 6px;
 }
 
-/* ---------- Profile (Account/Profile) ---------- */
+/* ---------- Profile (Profile/Index) ---------- */
 .profile-page {
     display: flex;
     flex-direction: column;

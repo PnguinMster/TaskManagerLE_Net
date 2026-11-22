@@ -23,7 +23,7 @@
             </div>
         </div>
 
-        <form asp-controller="Account" asp-action="Profile" method="post" class="stack" data-check-required novalidate>
+        <form asp-controller="Profile" asp-action="Index" method="post" class="stack" data-check-required novalidate>
             <partial name="_FormErrors" />
 
             <div class="grid-kpi">
@@ -56,7 +56,7 @@
         <h2>Change password</h2>
         <p class="muted">Enter your current password, then choose a new one.</p>
 
-        <form asp-controller="Account" asp-action="ChangePassword" method="post" class="stack" data-check-required novalidate>
+        <form asp-controller="Profile" asp-action="ChangePassword" method="post" class="stack" data-check-required novalidate>
             @* Its own key, so these errors don't also show on the details card above. *@
             <partial name="_FormErrors"
                      view-data='new ViewDataDictionary(ViewData) { { "FormErrorKey", nameof(ProfileViewModel.ChangePassword) } }' />
