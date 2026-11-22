@@ -23,6 +23,8 @@ public class TaskListItemViewModel
     public TaskPriority Priority { get; init; }
     public DateOnly DueDate { get; init; }
 
+    public bool IsFinished => Status.IsFinished();
+
     // Same rule as ProjectCardViewModel.GetDueGroup.
-    public DueGroup GetDueGroup(DateOnly today) => DueDate.GetDueGroup(today, Status.IsFinished());
+    public DueGroup GetDueGroup(DateOnly today) => DueDate.GetDueGroup(today, IsFinished);
 }

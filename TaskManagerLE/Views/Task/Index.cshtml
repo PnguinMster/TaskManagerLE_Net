@@ -351,7 +351,7 @@ else {
 
                             <div class="cell-main">
                                 @* Struck through when done or cancelled, like the board on Project/Detail. *@
-                                <div class="cell-title @(task.Status.IsFinished() ? "is-done" : "")">
+                                <div class="cell-title @(task.IsFinished ? "is-done" : "")">
                                     @task.Name
                                 </div>
                                 @if (!string.IsNullOrWhiteSpace(task.Description)) {
@@ -369,7 +369,7 @@ else {
 
                             @* Wrapper is the grid cell, so a badge keeps its own width instead of stretching. *@
                             <span>
-                                <partial name="_DueLabel" model="new DueLabelViewModel(task.DueDate, task.Status.IsFinished())" />
+                                <partial name="_DueLabel" model="new DueLabelViewModel(task.DueDate, task.IsFinished)" />
                             </span>
 
                             <details class="task-card-menu task-row-menu">

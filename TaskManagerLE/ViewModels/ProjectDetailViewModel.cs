@@ -16,8 +16,7 @@ public class ProjectDetailViewModel
     public int CompletedTaskCount { get; init; }
     public int TotalTaskCount { get; init; }
 
-    public int RemainingTaskCount =>
-        TotalTaskCount - CompletedTaskCount;
+    public int RemainingTaskCount => TotalTaskCount - CompletedTaskCount;
 
     public int ProgressPercent => ProgressMath.Percent(CompletedTaskCount, TotalTaskCount);
 }
