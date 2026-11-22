@@ -35,15 +35,11 @@ public class TrashService(ApplicationDbContext context, TimeProvider timeProvide
 
         // Only tasks deleted on their own. Tasks of a deleted project come back with the project,
         // and restoring one alone would leave it hidden under a still-deleted project.
-        IQueryable<TaskItem> ownTasks = context.TaskItems
+        List<TrashItemViewModel> tasks = await context.TaskItems
             .AsNoTracking()
             .IgnoreQueryFilters()
-            .Where(t => t.IsDeleted && !t.Project.IsDeleted);
-
-        if (!isAdmin)
-            ownTasks = ownTasks.Where(t => t.Project.OwnerId == userId);
-
-        List<TrashItemViewModel> tasks = await ownTasks
+            .Where(t => t.IsDeleted && !t.Project.IsDeleted)
+            .VisibleTo(userId, isAdmin)
             .Select(t => new TrashItemViewModel
             {
                 IsProject = false,
@@ -120,16 +116,14 @@ public class TrashService(ApplicationDbContext context, TimeProvider timeProvide
         List<int> taskIds = [.. taskSnapshots.Keys];
 
         // No IgnoreQueryFilters: the global filter already limits this to items not in the Trash.
-        IQueryable<ProjectItem> projectQuery = context.ProjectItems.Where(p => projectIds.Contains(p.Id));
-        IQueryable<TaskItem> taskQuery = context.TaskItems.Where(t => taskIds.Contains(t.Id));
-
-        if (!isAdmin) {
-            projectQuery = projectQuery.Where(p => p.OwnerId == userId);
-            taskQuery = taskQuery.Where(t => t.Project.OwnerId == userId);
-        }
-
-        List<ProjectItem> projects = await projectQuery.ToListAsync();
-        List<TaskItem> tasks = await taskQuery.ToListAsync();
+        List<ProjectItem> projects = await context.ProjectItems
+            .Where(p => projectIds.Contains(p.Id))
+            .VisibleTo(userId, isAdmin)
+            .ToListAsync();
+        List<TaskItem> tasks = await context.TaskItems
+            .Where(t => taskIds.Contains(t.Id))
+            .VisibleTo(userId, isAdmin)
+            .ToListAsync();
 
         DateTime nowUtc = timeProvider.UtcNow();
         foreach (ProjectItem project in projects)
@@ -150,29 +144,17 @@ public class TrashService(ApplicationDbContext context, TimeProvider timeProvide
 
     // "Trashed" = what the user's Trash page holds, limited to their own items (admins: everyone's).
     // ProjectService/TaskService use "Deleted" for just the item's own IsDeleted flag, any owner.
-    private IQueryable<ProjectItem> TrashedProjects(string userId, bool isAdmin)
-    {
-        IQueryable<ProjectItem> query = context.ProjectItems
+    private IQueryable<ProjectItem> TrashedProjects(string userId, bool isAdmin) =>
+        context.ProjectItems
             .IgnoreQueryFilters()
-            .Where(p => p.IsDeleted);
-
-        if (!isAdmin)
-            query = query.Where(p => p.OwnerId == userId);
-
-        return query;
-    }
+            .Where(p => p.IsDeleted)
+            .VisibleTo(userId, isAdmin);
 
     // A task is in the trash when it was deleted itself or when its project was deleted
     // (so this is wider than "deleted tasks"). Ownership comes from the parent project, like everywhere else.
-    private IQueryable<TaskItem> TrashedTasks(string userId, bool isAdmin)
-    {
-        IQueryable<TaskItem> query = context.TaskItems
+    private IQueryable<TaskItem> TrashedTasks(string userId, bool isAdmin) =>
+        context.TaskItems
             .IgnoreQueryFilters()
-            .Where(t => t.IsDeleted || t.Project.IsDeleted);
-
-        if (!isAdmin)
-            query = query.Where(t => t.Project.OwnerId == userId);
-
-        return query;
-    }
+            .Where(t => t.IsDeleted || t.Project.IsDeleted)
+            .VisibleTo(userId, isAdmin);
 }

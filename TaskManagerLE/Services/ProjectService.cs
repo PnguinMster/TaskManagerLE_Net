@@ -11,13 +11,10 @@ public class ProjectService(ApplicationDbContext context, TimeProvider timeProvi
     // Admins see every user's projects, same rule as TrashService.
     public async Task<List<ProjectCardViewModel>> GetProjectCardsAsync(string userId, bool isAdmin)
     {
-        IQueryable<ProjectItem> query = context.ProjectItems.AsNoTracking();
-
-        if (!isAdmin)
-            query = query.Where(p => p.OwnerId == userId);
-
         // Counted in SQL (like GetProjectDetailAsync), so the tasks themselves are never loaded.
-        return await query
+        return await context.ProjectItems
+            .AsNoTracking()
+            .VisibleTo(userId, isAdmin)
             .Select(p => new ProjectCardViewModel
             {
                 Id = p.Id,

@@ -58,15 +58,9 @@ public class TaskService(ApplicationDbContext context, TimeProvider timeProvider
     // Admins see every user's tasks, same rule as ProjectService.GetProjectCardsAsync.
     public async Task<TaskListViewModel> GetTaskListAsync(string userId, bool isAdmin, bool showArchived)
     {
-        IQueryable<TaskItem> taskQuery = context.TaskItems.AsNoTracking();
-        IQueryable<ProjectItem> projectQuery = context.ProjectItems.AsNoTracking();
-
-        if (!isAdmin) {
-            taskQuery = taskQuery.Where(t => t.Project.OwnerId == userId);
-            projectQuery = projectQuery.Where(p => p.OwnerId == userId);
-        }
-
-        List<TaskListItemViewModel> tasks = await taskQuery
+        List<TaskListItemViewModel> tasks = await context.TaskItems
+            .AsNoTracking()
+            .VisibleTo(userId, isAdmin)
             .Where(t => showArchived || t.Project.Status != ProjectStatus.Archived)
             .OrderBy(t => t.DueDate)
             .ThenBy(t => t.Name)
@@ -83,7 +77,9 @@ public class TaskService(ApplicationDbContext context, TimeProvider timeProvider
             })
             .ToListAsync();
 
-        int projectCount = await projectQuery
+        int projectCount = await context.ProjectItems
+            .AsNoTracking()
+            .VisibleTo(userId, isAdmin)
             .CountAsync(p => showArchived || p.Status != ProjectStatus.Archived);
 
         return new TaskListViewModel
