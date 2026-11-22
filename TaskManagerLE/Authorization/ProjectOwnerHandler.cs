@@ -4,9 +4,7 @@ using TaskManagerLE.Models;
 
 namespace TaskManagerLE.Authorization;
 
-public class ProjectOwnerRequirement : IAuthorizationRequirement
-{
-}
+public class ProjectOwnerRequirement : IAuthorizationRequirement;
 
 public class ProjectOwnerHandler : AuthorizationHandler<ProjectOwnerRequirement, ProjectItem>
 {
@@ -16,7 +14,7 @@ public class ProjectOwnerHandler : AuthorizationHandler<ProjectOwnerRequirement,
         // handler needs no services and unit tests can create it with new ProjectOwnerHandler().
         var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        if (context.User.IsInRole(Roles.Admin) || resource.OwnerId == userId)
+        if (context.User.IsAdmin() || resource.OwnerId == userId)
             context.Succeed(requirement);
 
         return Task.CompletedTask;
