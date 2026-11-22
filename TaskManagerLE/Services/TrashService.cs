@@ -64,14 +64,22 @@ public class TrashService(ApplicationDbContext context, TimeProvider timeProvide
     // Hard delete (purge) of everything in the user's trash. Only called from the Trash flow.
     public async Task EmptyTrashAsync(string userId, bool isAdmin)
     {
-        // One transaction so we never end up with the tasks gone but their projects still there.
-        await using IDbContextTransaction transaction = await context.Database.BeginTransactionAsync();
+        // EnableRetryOnFailure (Program.cs) refuses a transaction we open ourselves, because it can't
+        // retry half of one. Running the whole transaction inside the execution strategy lets it
+        // retry the block as one unit instead.
+        IExecutionStrategy strategy = context.Database.CreateExecutionStrategy();
 
-        // Tasks first: they reference their project.
-        await TrashedTasks(userId, isAdmin).ExecuteDeleteAsync();
-        await TrashedProjects(userId, isAdmin).ExecuteDeleteAsync();
+        await strategy.ExecuteAsync(async () =>
+        {
+            // One transaction so we never end up with the tasks gone but their projects still there.
+            await using IDbContextTransaction transaction = await context.Database.BeginTransactionAsync();
 
-        await transaction.CommitAsync();
+            // Tasks first: they reference their project.
+            await TrashedTasks(userId, isAdmin).ExecuteDeleteAsync();
+            await TrashedProjects(userId, isAdmin).ExecuteDeleteAsync();
+
+            await transaction.CommitAsync();
+        });
     }
 
     // Brings back everything in the user's trash. Returns what was restored, so it can be undone.
