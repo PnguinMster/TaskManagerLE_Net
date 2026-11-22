@@ -52,7 +52,7 @@
 
             @if (ViewData["CreatedAtUtc"] is DateTime createdAtUtc) {
                 <p class="modal-note">
-                    Created @createdAtUtc.ToLocalTime().ToLongDisplay() by @ViewData["OwnerName"]
+                    Created @createdAtUtc.ToLongDisplay() by @ViewData["OwnerName"]
                 </p>
             }
         </div>

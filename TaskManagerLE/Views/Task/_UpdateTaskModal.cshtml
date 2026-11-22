@@ -75,7 +75,7 @@
             @* Passed in through ViewData (not the model) because the model is the form that gets posted back. *@
             @if (ViewData["CreatedAtUtc"] is DateTime createdAtUtc) {
                 <p class="modal-note">
-                    Created @createdAtUtc.ToLocalTime().ToLongDisplay()
+                    Created @createdAtUtc.ToLongDisplay()
                 </p>
             }
         </div>

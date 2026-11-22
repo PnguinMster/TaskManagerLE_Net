@@ -1,7 +1,8 @@
 namespace TaskManagerLE.Extensions;
 
 // The date formats people see, in one place, so every page writes dates the same way.
-// DateTime values are stored in UTC: convert them with ToLocalTime() before formatting.
+// DateTime values are stored in UTC, so the DateTime overloads convert to local (server) time
+// themselves: pass the *Utc value straight in. DateOnly values are calendar dates and need no conversion.
 // (Machine formats like "yyyy-MM-dd" in data-* attributes for site.js are not display formats.)
 public static class DateDisplayExtensions
 {
@@ -11,11 +12,12 @@ public static class DateDisplayExtensions
 
     public static string ToShortDisplay(this DateOnly date) => date.ToString(ShortFormat);
 
-    public static string ToShortDisplay(this DateTime dateTime) => dateTime.ToString(ShortFormat);
+    // EF Core reads DateTimes back with Kind = Unspecified; ToLocalTime() treats those as UTC, which they are.
+    public static string ToShortDisplay(this DateTime utcDateTime) => utcDateTime.ToLocalTime().ToString(ShortFormat);
 
     public static string ToLongDisplay(this DateOnly date) => date.ToString(LongFormat);
 
-    public static string ToLongDisplay(this DateTime dateTime) => dateTime.ToString(LongFormat);
+    public static string ToLongDisplay(this DateTime utcDateTime) => utcDateTime.ToLocalTime().ToString(LongFormat);
 
-    public static string ToDateTimeDisplay(this DateTime dateTime) => dateTime.ToString(DateTimeFormat);
+    public static string ToDateTimeDisplay(this DateTime utcDateTime) => utcDateTime.ToLocalTime().ToString(DateTimeFormat);
 }
