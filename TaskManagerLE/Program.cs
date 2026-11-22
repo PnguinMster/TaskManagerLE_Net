@@ -20,7 +20,12 @@ builder.Services.AddScoped<DashboardService>();
 // Email: real SMTP in Production, console log everywhere else (Development, integration tests).
 // Registered before AddIdentity so Identity's no-op default doesn't win.
 if (builder.Environment.IsProduction()) {
-    builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection(SmtpOptions.SectionName));
+    // ValidateOnStart: a missing or invalid Smtp setting stops the app at startup,
+    // instead of failing later when the first email is sent.
+    builder.Services.AddOptions<SmtpOptions>()
+        .Bind(builder.Configuration.GetSection(SmtpOptions.SectionName))
+        .ValidateDataAnnotations()
+        .ValidateOnStart();
     builder.Services.AddTransient<IEmailSender, SmtpEmailSender>();
 }
 else {
