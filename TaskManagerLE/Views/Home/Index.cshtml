@@ -73,8 +73,6 @@
                     @foreach (DashboardProjectViewModel project in Model.RecentProjects) {
                         // The progress colours come from _ProgressBar, so only the badge parts are needed here.
                         var (statusLabel, badgeClass, _, _) = project.Status.GetStyle();
-                        var progress = new ProgressBarViewModel(project.CompletedTaskCount, project.TotalTaskCount,
-                            project.Status, project.Name);
 
                         <a class="card card-outline dashboard-project-card"
                            asp-controller="Project"
@@ -91,7 +89,7 @@
                                     : project.Description)
                             </p>
 
-                            <partial name="_ProgressBar" model="progress" />
+                            <partial name="_ProgressBar" model="project.Progress" />
                         </a>
                     }
                 </div>

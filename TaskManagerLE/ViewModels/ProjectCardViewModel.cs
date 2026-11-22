@@ -1,5 +1,4 @@
 using TaskManagerLE.Extensions;
-using TaskManagerLE.Helpers;
 using TaskManagerLE.Models.Enums;
 
 namespace TaskManagerLE.ViewModels;
@@ -14,7 +13,8 @@ public class ProjectCardViewModel
     public int TotalTaskCount { get; init; }
     public DateOnly DueDate { get; init; }
 
-    public int ProgressPercent => ProgressMath.Percent(CompletedTaskCount, TotalTaskCount);
+    // Ready-made model for the _ProgressBar partial (and its Percent for the sort/filter data attribute).
+    public ProgressBarViewModel Progress => new(CompletedTaskCount, TotalTaskCount, Status, Name);
 
     public bool IsFinished => Status.IsFinished();
 

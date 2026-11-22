@@ -1,4 +1,3 @@
-using TaskManagerLE.Helpers;
 using TaskManagerLE.Models.Enums;
 
 namespace TaskManagerLE.ViewModels;
@@ -29,8 +28,8 @@ public class DashboardProjectViewModel
     public ProjectStatus Status { get; init; }
     public DateTime UpdatedAtUtc { get; init; }
 
-
-    public int ProgressPercent => ProgressMath.Percent(CompletedTaskCount, TotalTaskCount);
+    // Ready-made model for the _ProgressBar partial, same as ProjectCardViewModel.Progress.
+    public ProgressBarViewModel Progress => new(CompletedTaskCount, TotalTaskCount, Status, Name);
 }
 
 public class DashboardTaskViewModel

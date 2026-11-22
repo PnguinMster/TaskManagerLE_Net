@@ -118,7 +118,7 @@ public sealed class ProjectServiceTests : IDisposable
 
         // Assert
         ProjectCardViewModel card = Assert.Single(cards);
-        Assert.Equal(expectedPercent, card.ProgressPercent);
+        Assert.Equal(expectedPercent, card.Progress.Percent);
         Assert.Equal(done + notDone, card.TotalTaskCount);
     }
 
