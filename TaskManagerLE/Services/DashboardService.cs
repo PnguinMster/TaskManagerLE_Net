@@ -72,7 +72,6 @@ public class DashboardService(ApplicationDbContext context, TimeProvider timePro
 
         return new DashboardViewModel
         {
-            IsAuthenticated = true,
             HasAnyProjects = projectCounts.Sum(c => c.Count) > 0,
             ActiveProjectCount = projectCounts.FirstOrDefault(c => c.Status == ProjectStatus.Active)?.Count ?? 0,
             CompletedProjectCount = projectCounts.FirstOrDefault(c => c.Status == ProjectStatus.Completed)?.Count ?? 0,

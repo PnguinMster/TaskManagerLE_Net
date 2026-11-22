@@ -5,8 +5,6 @@ namespace TaskManagerLE.ViewModels;
 
 public class DashboardViewModel
 {
-    public bool IsAuthenticated { get; init; }
-
     // Any status, archived included. RecentProjects can't answer this, since it leaves archived ones out.
     public bool HasAnyProjects { get; init; }
 

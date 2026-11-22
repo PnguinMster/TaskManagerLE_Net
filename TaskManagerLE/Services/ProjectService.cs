@@ -49,6 +49,7 @@ public class ProjectService(ApplicationDbContext context, TimeProvider timeProvi
                 DueDate = p.DueDate,
                 Tasks = p.Tasks
                     .OrderBy(t => t.DueDate)
+                    .ThenBy(t => t.Name)
                     .Select(t => new ProjectDetailTaskViewModel
                     {
                         Id = t.Id,
@@ -97,6 +98,7 @@ public class ProjectService(ApplicationDbContext context, TimeProvider timeProvi
             .Include(p => p.Tasks)
             .FirstOrDefaultAsync(p => p.Id == projectId);
 
+    // Needs the project's tasks loaded (GetProjectWithTasksAsync); otherwise its tasks are silently skipped.
     public async Task DeleteProjectAsync(ProjectItem projectItem, string deletedByUserId)
     {
         DateTime deletedAtUtc = timeProvider.UtcNow();
@@ -127,6 +129,7 @@ public class ProjectService(ApplicationDbContext context, TimeProvider timeProvi
             .IgnoreQueryFilters()
             .Where(p => p.IsDeleted);
 
+    // Needs the deleted tasks loaded (GetDeletedProjectWithDeletedTasksAsync); otherwise they stay in the Trash.
     public async Task RestoreProjectAsync(ProjectItem projectItem)
     {
         DateTime? projectDeletedAt = projectItem.DeletedAtUtc;
@@ -138,6 +141,7 @@ public class ProjectService(ApplicationDbContext context, TimeProvider timeProvi
         await context.SaveChangesAsync();
     }
 
+    // Needs every task loaded (GetDeletedProjectWithAllTasksAsync), deleted ones included.
     public async Task PurgeProjectAsync(ProjectItem projectItem)
     {
         context.TaskItems.RemoveRange(projectItem.Tasks);

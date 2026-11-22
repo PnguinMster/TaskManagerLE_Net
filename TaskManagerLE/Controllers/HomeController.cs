@@ -16,7 +16,7 @@ public class HomeController(DashboardService dashboardService, UserManager<Appli
         string? userId = userManager.GetUserId(User);
 
         if (userId is null)
-            return View(new DashboardViewModel { IsAuthenticated = false });
+            return View(new DashboardViewModel());
 
         DashboardViewModel model = await dashboardService.GetDashboardAsync(userId);
         return View(model);
