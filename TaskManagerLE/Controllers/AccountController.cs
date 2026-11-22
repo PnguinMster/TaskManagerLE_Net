@@ -19,8 +19,24 @@ public class AccountController(
     SignInManager<ApplicationUser> signInManager,
     UserManager<ApplicationUser> userManager,
     IEmailSender emailSender,
-    TimeProvider timeProvider) : Controller
+    TimeProvider timeProvider,
+    ILogger<AccountController> logger) : Controller
 {
+    // The mail server can fail (wrong app password, timeout, provider down). Catch it here so the user
+    // gets a clear message instead of the error page, and log it so the real cause can be found.
+    // Catching every Exception is deliberate: SMTP can throw many unrelated types (socket, auth, protocol).
+    private async Task<bool> TrySendEmailAsync(string email, string subject, string htmlMessage)
+    {
+        try {
+            await emailSender.SendEmailAsync(email, subject, htmlMessage);
+            return true;
+        }
+        catch (Exception ex) {
+            logger.LogError(ex, "Sending the email \"{Subject}\" failed.", subject);
+            return false;
+        }
+    }
+
     [HttpGet]
     public async Task<IActionResult> Profile()
     {
@@ -81,17 +97,22 @@ public class AccountController(
                 new { userId = user.Id, email = newEmail, code = EncodeToken(code) },
                 protocol: Request.Scheme);
 
-            await emailSender.SendEmailAsync(
+            bool sent = await TrySendEmailAsync(
                 newEmail,
                 "Confirm your new email address",
                 $"Confirm your new email address by <a href='{HtmlEncoder.Default.Encode(callbackUrl!)}'>clicking here</a>.");
 
+            // The username (if changed) is already saved at this point, so say so either way.
             if (userNameChanged)
                 this.ShowToast(new ToastMessage(ToastKind.Success, "Username saved"));
 
             // The email stays the old one until the link is opened, so say which address is waiting.
-            this.ShowToast(new ToastMessage(ToastKind.Info, "Confirmation link sent",
-                $"We sent a link to {newEmail}. Your email changes once you open it."));
+            if (sent)
+                this.ShowToast(new ToastMessage(ToastKind.Info, "Confirmation link sent",
+                    $"We sent a link to {newEmail}. Your email changes once you open it."));
+            else
+                this.ShowToast(new ToastMessage(ToastKind.Error, "Email not changed",
+                    "We couldn't send the confirmation link. Please try again later."));
         }
         else {
             this.ShowToast(new ToastMessage(ToastKind.Success, "Profile saved"));
@@ -431,7 +452,9 @@ public class AccountController(
                 new { email = user.Email, code = EncodeToken(code) },
                 protocol: Request.Scheme);
 
-            await emailSender.SendEmailAsync(
+            // A failure is logged but not shown: showing an error only for real accounts would reveal
+            // which emails have one, which the same-page-either-way rule below exists to prevent.
+            await TrySendEmailAsync(
                 user.Email!,
                 "Reset your password",
                 $"Reset your password by <a href='{HtmlEncoder.Default.Encode(callbackUrl!)}'>clicking here</a>.");
