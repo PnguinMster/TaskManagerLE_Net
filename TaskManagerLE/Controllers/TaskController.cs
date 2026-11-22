@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using TaskManagerLE.Authorization;
 using TaskManagerLE.Models;
@@ -13,7 +12,6 @@ namespace TaskManagerLE.Controllers;
 public class TaskController(
     TaskService taskService,
     ProjectService projectService,
-    UserManager<ApplicationUser> userManager,
     IAuthorizationService authorizationService) : ItemControllerBase(authorizationService)
 {
     // showArchived comes from the query string (?showArchived=true); missing means false, so archived
@@ -21,10 +19,7 @@ public class TaskController(
     [HttpGet]
     public async Task<IActionResult> Index(bool showArchived = false)
     {
-        string? userId = userManager.GetUserId(User);
-        if (userId is null)
-            return Challenge();
-
+        string userId = User.GetUserId();
         bool isAdmin = User.IsAdmin();
         TaskListViewModel model = await taskService.GetTaskListAsync(userId, isAdmin, showArchived);
         ViewData["AvailableProjects"] =
@@ -100,11 +95,7 @@ public class TaskController(
         if (taskItem is null)
             return NotFound();
 
-        string? deletedByUserId = userManager.GetUserId(User);
-        if (deletedByUserId is null)
-            return Challenge();
-
-        await taskService.DeleteTaskAsync(taskItem, deletedByUserId);
+        await taskService.DeleteTaskAsync(taskItem, deletedByUserId: User.GetUserId());
 
         // Back to the page the delete came from (Tasks or a project's board), and Undo returns there too.
         string backUrl = this.LocalUrlOr(returnUrl, Url.Action(nameof(Index))!);

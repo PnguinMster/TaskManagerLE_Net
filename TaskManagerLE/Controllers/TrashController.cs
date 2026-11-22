@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using TaskManagerLE.Authorization;
 using TaskManagerLE.Models;
@@ -10,7 +9,7 @@ using TaskManagerLE.Services;
 namespace TaskManagerLE.Controllers;
 
 [Authorize]
-public class TrashController(TrashService trashService, UserManager<ApplicationUser> userManager) : Controller
+public class TrashController(TrashService trashService) : Controller
 {
     // Where RestoreAll keeps the list of restored items until the toast's Undo is clicked.
     private const string UndoRestoreAllKey = "UndoRestoreAll";
@@ -19,14 +18,8 @@ public class TrashController(TrashService trashService, UserManager<ApplicationU
     private const int MaxUndoItems = 50;
 
     [HttpGet]
-    public async Task<IActionResult> Index()
-    {
-        string? userId = userManager.GetUserId(User);
-        if (userId is null)
-            return Challenge();
-
-        return View(await trashService.GetSummaryAsync(userId, User.IsAdmin()));
-    }
+    public async Task<IActionResult> Index() =>
+        View(await trashService.GetSummaryAsync(User.GetUserId(), User.IsAdmin()));
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -36,11 +29,7 @@ public class TrashController(TrashService trashService, UserManager<ApplicationU
         if (!confirmed)
             return BadRequest();
 
-        string? userId = userManager.GetUserId(User);
-        if (userId is null)
-            return Challenge();
-
-        await trashService.EmptyTrashAsync(userId, User.IsAdmin());
+        await trashService.EmptyTrashAsync(User.GetUserId(), User.IsAdmin());
         this.ShowToast(new ToastMessage(ToastKind.Info, "Trash emptied",
             "Everything in it was permanently deleted."));
         return RedirectToAction(nameof(Index));
@@ -50,11 +39,7 @@ public class TrashController(TrashService trashService, UserManager<ApplicationU
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RestoreAll()
     {
-        string? userId = userManager.GetUserId(User);
-        if (userId is null)
-            return Challenge();
-
-        RestoreAllResult restored = await trashService.RestoreAllAsync(userId, User.IsAdmin());
+        RestoreAllResult restored = await trashService.RestoreAllAsync(User.GetUserId(), User.IsAdmin());
         int projects = restored.Projects.Count;
         int tasks = restored.Tasks.Count;
         if (projects + tasks == 0)
@@ -77,17 +62,13 @@ public class TrashController(TrashService trashService, UserManager<ApplicationU
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UndoRestoreAll()
     {
-        string? userId = userManager.GetUserId(User);
-        if (userId is null)
-            return Challenge();
-
         // Reading TempData removes the entry, so clicking Undo twice can't run it twice.
         // The cookie is encrypted, so the list can't be edited; the service still checks ownership.
         if (TempData[UndoRestoreAllKey] is not string json
             || JsonSerializer.Deserialize<RestoreAllResult>(json) is not { } restored)
             return RedirectToAction(nameof(Index));
 
-        var (projects, tasks) = await trashService.UndoRestoreAllAsync(restored, userId, User.IsAdmin());
+        var (projects, tasks) = await trashService.UndoRestoreAllAsync(restored, User.GetUserId(), User.IsAdmin());
         if (projects + tasks > 0)
             this.ShowToast(new ToastMessage(ToastKind.Info, "Restore undone",
                 CountMessage(projects, tasks, "back in the Trash.")));

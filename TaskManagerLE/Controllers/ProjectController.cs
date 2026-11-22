@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using TaskManagerLE.Authorization;
 using TaskManagerLE.Models;
@@ -11,18 +10,11 @@ namespace TaskManagerLE.Controllers;
 [Authorize]
 public class ProjectController(
     ProjectService projectService,
-    UserManager<ApplicationUser> userManager,
     IAuthorizationService authorizationService) : ItemControllerBase(authorizationService)
 {
     [HttpGet]
-    public async Task<IActionResult> Index()
-    {
-        string? userId = userManager.GetUserId(User);
-        if (userId is null)
-            return Challenge();
-
-        return View(await projectService.GetProjectCardsAsync(userId, User.IsAdmin()));
-    }
+    public async Task<IActionResult> Index() =>
+        View(await projectService.GetProjectCardsAsync(User.GetUserId(), User.IsAdmin()));
 
     [HttpGet]
     public async Task<IActionResult> Detail(int? projectId)
@@ -36,15 +28,11 @@ public class ProjectController(
         if (projectItem is null)
             return NotFound();
 
-        string? userId = userManager.GetUserId(User);
-        if (userId is null)
-            return Challenge();
-
         ProjectDetailViewModel? project = await projectService.GetProjectDetailAsync(id);
         if (project is null)
             return NotFound();
 
-        ViewData["AvailableProjects"] = await projectService.GetProjectCardsAsync(userId, User.IsAdmin());
+        ViewData["AvailableProjects"] = await projectService.GetProjectCardsAsync(User.GetUserId(), User.IsAdmin());
 
         return View(project);
     }
@@ -56,11 +44,7 @@ public class ProjectController(
         if (!ModelState.IsValid)
             return ValidationErrorsResult();
 
-        string? userId = userManager.GetUserId(User);
-        if (userId is null)
-            return Challenge();
-
-        await projectService.AddProjectAsync(model, userId);
+        await projectService.AddProjectAsync(model, User.GetUserId());
 
         // TempData is saved with any response, so the toast shows after site.js reloads the page.
         this.ShowToast(new ToastMessage(ToastKind.Success, "Project created",
@@ -97,11 +81,7 @@ public class ProjectController(
         if (projectItem is null)
             return NotFound();
 
-        string? deletedByUserId = userManager.GetUserId(User);
-        if (deletedByUserId is null)
-            return Challenge();
-
-        await projectService.DeleteProjectAsync(projectItem, deletedByUserId);
+        await projectService.DeleteProjectAsync(projectItem, deletedByUserId: User.GetUserId());
 
         // Back to the page the delete came from, and Undo returns there too (same as TaskController.Delete).
         // The Detail page sends no returnUrl: that project's page is gone now, so it falls back to Index.
