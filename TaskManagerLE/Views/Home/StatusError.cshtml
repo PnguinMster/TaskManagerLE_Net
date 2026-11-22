@@ -1,0 +1,27 @@
+@* Any error status other than 404 (e.g. 400 Bad Request). Same layout as PageNotFound.cshtml. *@
+@{
+    ViewData["Title"] = "Something went wrong";
+    var statusCode = ViewData["StatusCode"] as int?;
+}
+
+<div class="error-page">
+    <div class="icon-tile is-xl">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 8v5M12 16h.01"></path>
+        </svg>
+    </div>
+
+    <span class="badge badge-blue">Error @statusCode</span>
+
+    <h1>Something went wrong</h1>
+
+    <p class="muted">
+        We couldn't complete that request. Please go back and try again.
+    </p>
+
+    <div class="row wrap error-actions">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-lg">Go to Home</a>
+    </div>
+</div>

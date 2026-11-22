@@ -24,13 +24,24 @@ public class HomeController(DashboardService dashboardService, UserManager<Appli
     [HttpGet]
     public IActionResult Privacy() => View();
 
-    public IActionResult PageNotFound()
+    // UseStatusCodePagesWithReExecute (Program.cs) sends every empty error response here with its code.
+    // The status is kept as it was (a 400 stays a 400), and only a real 404 gets the "Page not found" page.
+    public IActionResult Status(int code)
     {
-        Response.StatusCode = StatusCodes.Status404NotFound;
+        // Opened directly (not via the middleware), there's no error to show; treat it as a missing page.
+        if (code < 400 || code > 599)
+            code = StatusCodes.Status404NotFound;
+
+        Response.StatusCode = code;
 
         // When UseStatusCodePagesWithReExecute sends us here, this feature holds the URL the user actually asked for.
         ViewData["OriginalPath"] = HttpContext.Features.Get<IStatusCodeReExecuteFeature>()?.OriginalPath;
-        return View();
+
+        if (code == StatusCodes.Status404NotFound)
+            return View("PageNotFound");
+
+        ViewData["StatusCode"] = code;
+        return View("StatusError");
     }
 
     // Never cache an error response, or users could keep seeing it after the problem is fixed.

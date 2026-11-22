@@ -82,7 +82,8 @@ if (!app.Environment.IsDevelopment()) {
 
 app.UseHttpsRedirection();
 
-app.UseStatusCodePagesWithReExecute("/Home/PageNotFound");
+// {0} is replaced with the status code, so HomeController.Status can tell a 404 from e.g. a 400.
+app.UseStatusCodePagesWithReExecute("/Home/Status", "?code={0}");
 
 app.UseRouting();
 
