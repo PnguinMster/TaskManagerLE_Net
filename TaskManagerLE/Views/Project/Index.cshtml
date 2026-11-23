@@ -24,16 +24,26 @@
     bool IsOpen(ProjectStatus status) => !status.IsFinished();
     var openProjects = Model.Where(p => !p.IsFinished).ToList();
     var openStatusKeys = string.Join(",", statuses.Where(IsOpen).Select(StatusKey));
+    int overdueCount = openProjects.Count(p => p.GetDueGroup(today) == DueGroup.Overdue);
+    int dueSoonCount = openProjects.Count(p => p.GetDueGroup(today) is DueGroup.Today or DueGroup.ThisWeek);
+
+    // The line under the title, e.g. "9 projects · 6 open · 1 overdue · 2 due soon".
+    // Overdue and due soon are left out when they're 0, so the line only mentions what needs attention.
+    var headerParts = new List<string>
+    {
+        Model.Count == 1 ? "1 project" : $"{Model.Count} projects",
+        $"{openProjects.Count} open"
+    };
+    if (overdueCount > 0) headerParts.Add($"{overdueCount} overdue");
+    if (dueSoonCount > 0) headerParts.Add($"{dueSoonCount} due soon");
 
     // Quick views are presets for the Filters panel, like on the Tasks page: clicking one ticks these
     // statuses and picks this due option. The due values match the Due radio buttons below.
     var quickViews = new[]
     {
         (Label: "Open", Statuses: openStatusKeys, Due: "any", Count: openProjects.Count),
-        (Label: "Overdue", Statuses: openStatusKeys, Due: "overdue",
-            Count: openProjects.Count(p => p.GetDueGroup(today) == DueGroup.Overdue)),
-        (Label: "Due soon", Statuses: openStatusKeys, Due: "week",
-            Count: openProjects.Count(p => p.GetDueGroup(today) is DueGroup.Today or DueGroup.ThisWeek)),
+        (Label: "Overdue", Statuses: openStatusKeys, Due: "overdue", Count: overdueCount),
+        (Label: "Due soon", Statuses: openStatusKeys, Due: "week", Count: dueSoonCount),
         (Label: "Completed", Statuses: StatusKey(ProjectStatus.Completed), Due: "any",
             Count: Model.Count(p => p.Status == ProjectStatus.Completed)),
         (Label: "Archived", Statuses: StatusKey(ProjectStatus.Archived), Due: "any",
@@ -52,52 +62,18 @@
     };
 }
 
-<header class="page-header">
-    <div>
+@* page-header-plain drops the header's bottom line: the quick-view tabs below draw their own. *@
+<header class="page-header @(Model.Count > 0 ? "page-header-plain" : "")">
+    <div class="stack tight">
         <h1>Projects</h1>
         <p class="muted">
-            @(Model.Count == 0 ? "No projects yet" : $"{Model.Count} projects in your workspace")
+            @(Model.Count == 0 ? "No projects yet" : string.Join(" · ", headerParts))
         </p>
     </div>
 
-    <div class="row">
-        @if (Model.Count > 0) {
-            <div class="pills" role="group" aria-label="View">
-                <button id="grid-view"
-                        data-view="grid"
-                        class="pill-icon is-active"
-                        type="button"
-                        aria-label="Grid view"
-                        aria-pressed="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" stroke-linejoin="round"
-                         aria-hidden="true">
-                        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-                        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-                        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-                        <rect x="14" y="14" width="7" height="7" rx="1"></rect>
-                    </svg>
-                </button>
-                <button id="list-view"
-                        data-view="list"
-                        class="pill-icon"
-                        type="button"
-                        aria-label="List view"
-                        aria-pressed="false">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" stroke-linejoin="round"
-                         aria-hidden="true">
-                        <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>
-                    </svg>
-                </button>
-            </div>
-        }
-        <button type="button" class="btn btn-primary" data-open-modal="create-project-modal">
-            + New project
-        </button>
-    </div>
+    <button type="button" class="btn btn-primary" data-open-modal="create-project-modal">
+        + New project
+    </button>
 </header>
 
 @if (Model.Count == 0) {
@@ -118,33 +94,39 @@
     </section>
 }
 else {
-    @* Same layout as the Tasks page (see setUpProjectFilters in site.js).
-       Row 1: quick views and search. Row 2: the Filters panel, a chip per active filter, and Sort by
-       (a view choice, not a filter, so Clear all leaves it alone). *@
-    <div class="stack">
-        <div class="row wrap">
-            <div class="pills" role="group" aria-label="Quick views">
-                @foreach (var view in quickViews) {
-                    <button type="button"
-                            data-project-view
-                            data-view-statuses="@view.Statuses"
-                            data-view-due="@view.Due"
-                            aria-pressed="false">
-                        @view.Label <span class="pill-count">@view.Count</span>
-                    </button>
-                }
-            </div>
-
-            <div class="sp"></div>
-
-            <input data-project-search
-                   class="input input-inline"
-                   type="search"
-                   placeholder="Search projects…"
-                   aria-label="Search projects" />
+    @* The filters work like the Tasks page (see setUpProjectFilters in site.js), which finds every control
+       by its data-project-* attribute, so the layout here can differ freely. Three rows, all on one left edge:
+       1. quick views as tabs  2. search, Filters, Sort by and the grid/list switch  3. the result count and chips. *@
+    <div class="list-toolbar">
+        <div class="view-tabs" role="group" aria-label="Quick views">
+            @foreach (var view in quickViews) {
+                <button type="button"
+                        class="view-tab"
+                        data-project-view
+                        data-view-statuses="@view.Statuses"
+                        data-view-due="@view.Due"
+                        aria-pressed="false">
+                    @view.Label <span class="view-tab-count">@view.Count</span>
+                </button>
+            }
         </div>
 
-        <div class="row wrap">
+        <div class="row wrap toolbar-row">
+            @* A label around the input, so clicking the icon focuses the box too. *@
+            <label class="search-field">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                     aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <path d="m20 20-3.5-3.5"></path>
+                </svg>
+                <input data-project-search
+                       class="input"
+                       type="search"
+                       placeholder="Search projects"
+                       aria-label="Search projects" />
+            </label>
+
             @* The same <details> panel and classes as the Tasks page. *@
             <details class="filter-panel">
                 <summary class="btn">
@@ -195,29 +177,71 @@ else {
                 </div>
             </details>
 
-            <div class="filter-chips" data-filter-chips></div>
+            <div class="sp"></div>
 
+            @* Sort by reorders the cards and list rows (site.js, setUpProjectFilters). It's a view choice,
+               not a filter, so Clear all leaves it alone. The visible "Sort" text is the select's label. *@
+            <label class="toolbar-select">
+                <span class="muted">Sort</span>
+                <select data-project-sort>
+                    <option value="due">Due date</option>
+                    <option value="name">Name</option>
+                    <option value="progress">Progress</option>
+                </select>
+            </label>
+
+            @* Grid/list switch. site.js (setUpProjectViewToggle) finds the buttons by id and sets aria-pressed,
+               which the CSS uses to show the chosen one. *@
+            <div class="view-toggle" role="group" aria-label="Layout">
+                <button id="grid-view"
+                        class="view-toggle-btn"
+                        type="button"
+                        aria-label="Grid view"
+                        title="Grid view"
+                        aria-pressed="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round"
+                         aria-hidden="true">
+                        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                        <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                    </svg>
+                </button>
+                <button id="list-view"
+                        class="view-toggle-btn"
+                        type="button"
+                        aria-label="List view"
+                        title="List view"
+                        aria-pressed="false">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round"
+                         aria-hidden="true">
+                        <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        @* "Showing 6 of 9 projects", then a chip per active filter (the chips' wrapper is display: contents,
+           so they sit in this row directly). *@
+        <div class="row wrap results-line">
+            <p class="muted small" role="status" data-shown-summary></p>
+            <div class="filter-chips" data-filter-chips></div>
             <button type="button" class="btn btn-text text-blue filter-clear-all" data-project-clear-filters data-clear-all hidden>
                 Clear all
             </button>
-
-            <div class="sp"></div>
-
-            @* Reorders the cards and list rows (site.js, setUpProjectFilters). *@
-            <select class="input input-inline" aria-label="Sort by" data-project-sort>
-                <option value="due">Sort by: Due date</option>
-                <option value="name">Sort by: Name</option>
-                <option value="progress">Sort by: Progress</option>
-            </select>
         </div>
-
-        <p class="muted small" role="status" data-shown-summary></p>
     </div>
 
     <div id="project-grid" class="grid-cards">
         @foreach (var project in projects) {
-            // The progress colours come from _ProgressBar, so only the badge parts are needed here.
-            var (statusLabel, badgeClass, _, _) = project.Status.GetStyle();
+            // The progress colours come from _ProgressBar. textClass tints the logo the same colour.
+            var (statusLabel, badgeClass, _, textClass) = project.Status.GetStyle();
+            // The logo letter. Name is required, but the guard keeps an empty one from throwing.
+            char initial = project.Name.Length > 0 ? char.ToUpperInvariant(project.Name[0]) : '?';
 
             <div class="card card-outline project-card"
                  data-project-item="@StatusKey(project.Status)"
@@ -227,12 +251,23 @@ else {
                  data-project-date="@project.DueDate.ToString("yyyy-MM-dd")"
                  data-project-progress="@project.Progress.Percent">
 
-                <div class="row between top">
-                    <h3>@project.Name</h3>
-                    <span class="badge @badgeClass">@statusLabel</span>
+                <div class="project-card-head">
+                    @* Decoration: the name next to it already says which project this is. *@
+                    <span class="project-logo @textClass" aria-hidden="true">@initial</span>
+
+                    @* The whole card opens the project: this link's ::after covers the card (see .project-card-link).
+                       It's still one real link, so Tab, Enter and screen readers treat it normally. *@
+                    <h3 class="project-card-title truncate">
+                        <a asp-controller="Project"
+                           asp-action="Detail"
+                           asp-route-projectId="@project.Id"
+                           class="project-card-link">@project.Name</a>
+                    </h3>
+
+                    <span class="badge @badgeClass"><span class="status-dot" aria-hidden="true"></span>@statusLabel</span>
                 </div>
 
-                <p class="muted">
+                <p class="muted small project-card-desc">
                     @(string.IsNullOrWhiteSpace(project.Description)
                         ? "No description provided"
                         : project.Description)
@@ -247,22 +282,21 @@ else {
                     <span class="muted small sp">
                         <partial name="_DueLabel" model="new DueLabelViewModel(project.DueDate, project.IsFinished)" />
                     </span>
-                    <a asp-controller="Project"
-                       asp-action="Detail"
-                       asp-route-projectId="@project.Id"
-                       class="btn">Details</a>
 
+                    @* project-card-action lifts the form above the card-wide link, so this button still gets its own clicks. *@
                     <form asp-controller="Project"
                           asp-action="Delete"
                           asp-route-projectId="@project.Id"
                           method="post"
+                          class="project-card-action"
                           data-confirm-trash="@project.Name"
                           data-trash-detail="@project.CompletedTaskCount of @project.TotalTaskCount tasks done">
                         <partial name="_ReturnUrlInput" />
                         <button type="submit"
-                                class="icon-btn"
-                                aria-label="Move @project.Name to Trash">
-                            <partial name="_TrashIcon" model="18" />
+                                class="icon-btn borderless"
+                                aria-label="Move @project.Name to Trash"
+                                title="Move to Trash">
+                            <partial name="_TrashIcon" model="16" />
                         </button>
                     </form>
                 </div>
@@ -273,18 +307,39 @@ else {
     <div id="project-list" class="card card-flush" hidden>
         <div class="data-scroll">
             <div class="data-table cols-projects">
-                <div class="data-row data-head">
-                    <span>Project</span>
+                @* Project, Progress and Due sort the list (site.js, setUpProjectFilters): each button picks that
+                   option in the Sort select, and clicking the sorted column again flips the direction.
+                   data-sort-dir (set by site.js) shows the arrow; the hidden text says the same to screen readers. *@
+                @{
+                    // A Razor local function that writes markup: the three sortable headers share it.
+                    // key is a value of the Sort select (data-project-sort).
+                    void SortHeader(string key, string label) {
+                        <button type="button" class="sort-header" data-project-sort-header="@key">
+                            @label
+                            <svg class="sort-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                 stroke="currentColor" stroke-width="2.5"
+                                 stroke-linecap="round" stroke-linejoin="round"
+                                 aria-hidden="true">
+                                <path d="M12 19V5M6 11l6-6 6 6"></path>
+                            </svg>
+                            <span class="visually-hidden" data-sort-label></span>
+                        </button>
+                    }
+                }
+                <div class="data-row data-head project-list-head">
+                    @{ SortHeader("name", "Project"); }
                     <span>Status</span>
-                    <span>Progress</span>
-                    <span>Next due</span>
-                    <span></span>
+                    @{ SortHeader("progress", "Progress"); }
+                    @{ SortHeader("due", "Due"); }
+                    <span class="visually-hidden">Actions</span>
                 </div>
 
                 @foreach (var project in projects) {
-                    var (statusLabel, badgeClass, _, _) = project.Status.GetStyle();
+                    // Same parts as the grid card: badge, and textClass to tint the logo.
+                    var (statusLabel, badgeClass, _, textClass) = project.Status.GetStyle();
+                    char initial = project.Name.Length > 0 ? char.ToUpperInvariant(project.Name[0]) : '?';
 
-                    <div class="data-row"
+                    <div class="data-row project-row"
                          data-project-item="@StatusKey(project.Status)"
                          data-project-due="@project.GetDueGroup(today).ToString().ToLowerInvariant()"
                          data-project-text="@project.Name @project.Description"
@@ -293,22 +348,27 @@ else {
                          data-project-progress="@project.Progress.Percent">
                         @* cell-main (min-width: 0) lets long names and descriptions shrink and truncate instead of
                            stretching the column. *@
-                        <span class="stack cell-main">
-                            <span class="cell-title truncate">
-                                <a asp-controller="Project"
-                                   asp-action="Detail"
-                                   asp-route-projectId="@project.Id"
-                                   class="project-title-link">@project.Name</a>
-                            </span>
-                            <span class="muted small truncate">
-                                @(string.IsNullOrWhiteSpace(project.Description)
-                                    ? "No description provided"
-                                    : project.Description)
-                            </span>
-                        </span>
+                        <div class="project-row-main cell-main">
+                            <span class="project-logo is-sm @textClass" aria-hidden="true">@initial</span>
+
+                            <div class="cell-main">
+                                @* The whole row opens the project, the same "stretched link" as the grid cards
+                                   (see .project-row-link::after). *@
+                                <div class="cell-title truncate">
+                                    <a asp-controller="Project"
+                                       asp-action="Detail"
+                                       asp-route-projectId="@project.Id"
+                                       class="project-row-link">@project.Name</a>
+                                </div>
+                                @* No "No description provided" line here: in a list it's just noise. *@
+                                @if (!string.IsNullOrWhiteSpace(project.Description)) {
+                                    <div class="muted small truncate">@project.Description</div>
+                                }
+                            </div>
+                        </div>
 
                         @* A direct child of .data-row, so the ".data-row > .badge" rule keeps it at its own width. *@
-                        <span class="badge @badgeClass">@statusLabel</span>
+                        <span class="badge @badgeClass"><span class="status-dot" aria-hidden="true"></span>@statusLabel</span>
 
                         <div>
                             <partial name="_ProgressBar" model="project.Progress" />
@@ -318,30 +378,31 @@ else {
                             <partial name="_DueLabel" model="new DueLabelViewModel(project.DueDate, project.IsFinished)" />
                         </span>
 
-                        <div class="project-actions">
-                            <a asp-controller="Project"
-                               asp-action="Detail"
-                               asp-route-projectId="@project.Id"
-                               class="btn">Details</a>
-
-                            <form asp-controller="Project"
-                                  asp-action="Delete"
-                                  asp-route-projectId="@project.Id"
-                                  method="post"
-                                  data-confirm-trash="@project.Name"
-                                  data-trash-detail="@project.CompletedTaskCount of @project.TotalTaskCount tasks done">
-                                <partial name="_ReturnUrlInput" />
-                                <button type="submit"
-                                        class="icon-btn"
-                                        aria-label="Move @project.Name to Trash">
-                                    <partial name="_TrashIcon" model="18" />
-                                </button>
-                            </form>
-                        </div>
+                        @* project-card-action lifts the form above the row-wide link, as on the cards. *@
+                        <form asp-controller="Project"
+                              asp-action="Delete"
+                              asp-route-projectId="@project.Id"
+                              method="post"
+                              class="project-card-action"
+                              data-confirm-trash="@project.Name"
+                              data-trash-detail="@project.CompletedTaskCount of @project.TotalTaskCount tasks done">
+                            <partial name="_ReturnUrlInput" />
+                            <button type="submit"
+                                    class="icon-btn borderless"
+                                    aria-label="Move @project.Name to Trash"
+                                    title="Move to Trash">
+                                <partial name="_TrashIcon" model="18" />
+                            </button>
+                        </form>
                     </div>
                 }
             </div>
         </div>
+
+        @* Outside .data-table, so sorting (which re-appends the rows) never moves it. *@
+        <button type="button" class="project-list-new" data-open-modal="create-project-modal">
+            + New project
+        </button>
     </div>
 
     @* Shown by site.js (setUpProjectFilters) when the search/filters match nothing. *@

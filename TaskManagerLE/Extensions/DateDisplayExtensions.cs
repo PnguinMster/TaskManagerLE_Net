@@ -20,4 +20,19 @@ public static class DateDisplayExtensions
     public static string ToLongDisplay(this DateTime utcDateTime) => utcDateTime.ToLocalTime().ToString(LongFormat);
 
     public static string ToDateTimeDisplay(this DateTime utcDateTime) => utcDateTime.ToLocalTime().ToString(DateTimeFormat);
+
+    // "just now", "5 minutes ago", "2 hours ago", "yesterday", then the short date ("Nov 18").
+    // "now" is passed in (views use TimeProvider.UtcNow()) so tests can fix the time.
+    public static string ToRelativeDisplay(this DateTime utcDateTime, DateTime utcNow)
+    {
+        TimeSpan age = utcNow - utcDateTime;
+
+        if (age < TimeSpan.FromMinutes(1)) return "just now";
+        if (age < TimeSpan.FromHours(1)) return Plural((int)age.TotalMinutes, "minute") + " ago";
+        if (age < TimeSpan.FromDays(1)) return Plural((int)age.TotalHours, "hour") + " ago";
+        if (age < TimeSpan.FromDays(2)) return "yesterday";
+        return utcDateTime.ToShortDisplay();
+    }
+
+    private static string Plural(int count, string unit) => count == 1 ? $"1 {unit}" : $"{count} {unit}s";
 }

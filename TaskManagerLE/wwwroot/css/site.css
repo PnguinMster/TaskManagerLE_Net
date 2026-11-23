@@ -1012,12 +1012,9 @@ strong {
     --cols: 20px minmax(240px, 2.6fr) minmax(130px, 1.2fr) 110px 120px 44px;
 }
 
+/* Project | Status | Progress | Due | trash. Only the first column grows. */
 .cols-projects {
-    --cols: minmax(220px, 2.2fr) 120px minmax(160px, 1.4fr) 80px 170px;
-}
-
-.cols-projects .stack {
-    gap: 0;
+    --cols: minmax(240px, 1fr) 130px 200px 150px 44px;
 }
 
 .cols-trash {
@@ -1052,18 +1049,6 @@ strong {
     margin-top: auto;
 }
 
-.project-actions {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 8px;
-    white-space: nowrap;
-}
-
-.project-actions form {
-    margin: 0;
-}
-
 .project-title-link {
     color: var(--text);
     text-decoration: none;
@@ -1087,6 +1072,427 @@ button.project-title-link {
 .project-title-link.is-done {
     color: var(--muted);
     text-decoration: line-through;
+}
+
+/* ---------- List toolbar (Projects and Tasks pages) ---------- */
+/* The quick-view tabs draw the line under the header instead. */
+.page-header-plain {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+/* Tabs, controls and the result line share one left edge and one 16px rhythm. */
+.list-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.view-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 28px;
+    border-bottom: 1px solid var(--divider);
+}
+
+.view-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.view-tab:hover {
+    color: var(--text);
+}
+
+/* site.js sets aria-pressed on the quick view that matches the Filters panel. */
+.view-tab[aria-pressed="true"] {
+    color: var(--text);
+    font-weight: 600;
+}
+
+/* The underline sits on the tabs' bottom border (-1px), so it replaces that line under the chosen tab. */
+.view-tab[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--blue);
+}
+
+.view-tab-count {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.toolbar-row {
+    gap: 8px;
+}
+
+/* Every control in the toolbar row: 40px tall, the same outline, corners and background. */
+.search-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1 1 240px;
+    max-width: 320px;
+}
+
+.search-field > svg {
+    position: absolute;
+    left: 12px;
+    color: var(--muted);
+    pointer-events: none;
+}
+
+.search-field > .input {
+    height: 40px;
+    padding-left: 36px;
+    border-color: var(--divider);
+    background: var(--card);
+    font-size: 13px;
+}
+
+.search-field > .input:hover {
+    border-color: var(--input-border);
+}
+
+.list-toolbar .filter-panel > summary {
+    border-color: var(--divider);
+    background: var(--card);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.toolbar-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 6px 0 12px;
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-sm);
+    background: var(--card);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.toolbar-select:hover {
+    border-color: var(--input-border);
+}
+
+.toolbar-select select {
+    height: 38px;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* The focus ring goes on the whole control (label + select), not just the select inside it. */
+.toolbar-select select:focus {
+    outline: none;
+}
+
+.toolbar-select:has(select:focus-visible) {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+}
+
+.view-toggle {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-sm);
+    background: var(--card);
+}
+
+.view-toggle-btn {
+    width: 44px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+}
+
+.view-toggle-btn:hover {
+    color: var(--text);
+    background: var(--card-hover);
+}
+
+.view-toggle-btn[aria-pressed="true"] {
+    color: var(--text);
+    background: color-mix(in srgb, var(--text) 10%, var(--card));
+}
+
+/* "Showing 6 of 9 projects" + chips. The negative margin pulls it closer to the controls it describes. */
+.results-line {
+    gap: 8px;
+    min-height: 32px;
+    margin-top: -4px;
+}
+
+/* ---------- Projects page: cards ---------- */
+/* Two classes, so this beats ".grid-cards > .card" (padding: 20px) and ".project-card" (gap: 14px). */
+.grid-cards > .project-card {
+    position: relative; /* the card-wide link (.project-card-link::after) fills this box */
+    padding: 22px;
+    gap: 20px;
+}
+
+.project-card:hover {
+    border-color: color-mix(in srgb, var(--text) 24%, var(--card));
+}
+
+/* The link inside is what has focus, so show the ring on the whole card. */
+.project-card:has(.project-card-link:focus-visible) {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+}
+
+.project-card-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* The initial on a soft tile in the status colour (the text-* class from GetStyle sets currentColor). */
+.project-logo {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, currentColor 15%, transparent);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+/* flex: 1 + min-width: 0 let a long name shrink and truncate instead of pushing the badge out. */
+.project-card-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.project-card-link {
+    color: var(--text);
+}
+
+.project-card-link:hover {
+    text-decoration: none;
+}
+
+.project-card-link:focus-visible {
+    outline: none; /* the card draws the ring instead (see :has above) */
+}
+
+/* "Stretched link": an empty layer over the whole card, so clicking anywhere on it follows this link. */
+.project-card-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius);
+}
+
+/* Small dot before the status word in the card badge. */
+.status-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 6px;
+    border-radius: 99px;
+    background: currentColor;
+    vertical-align: middle;
+}
+
+/* At most two lines, and always two lines tall, so the progress bars line up across a row. */
+.project-card-desc {
+    margin-top: -4px;
+    min-height: 3em; /* 2 lines at line-height 1.5 */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Above the card-wide link (z-index), so the trash button gets its own clicks. The negative margins
+   keep its 44px tap area without making the footer taller. */
+.project-card-action {
+    position: relative;
+    z-index: 1;
+    margin: -10px -12px -10px 0;
+}
+
+.project-card-action .icon-btn {
+    color: var(--muted);
+}
+
+.project-card-action .icon-btn:hover {
+    background: color-mix(in srgb, var(--rt) 14%, transparent);
+    color: var(--rt);
+}
+
+/* ---------- Projects page: list ---------- */
+/* Hidden on screen, still read by screen readers. */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* A tinted header row with small uppercase labels, like the Filters panel's group titles. */
+/* :hover too, because ".data-head:hover" (more specific) would otherwise clear the tint. */
+.project-list-head,
+.project-list-head:hover {
+    padding: 6px 20px;
+    background: color-mix(in srgb, var(--text) 3%, var(--card));
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+/* The header labels are buttons (they sort), but look like the plain "Status" label beside them. */
+.sort-header {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 30px;
+    margin: 0 -6px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+}
+
+.sort-header:hover,
+.sort-header[data-sort-dir] {
+    color: var(--text);
+}
+
+.sort-header:hover {
+    background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+/* The arrow: hidden on unsorted columns (a faint hint on hover), up for ascending, flipped for descending. */
+.sort-arrow {
+    opacity: 0;
+    transition: opacity .12s, transform .15s;
+}
+
+.sort-header:hover .sort-arrow,
+.sort-header:focus-visible .sort-arrow {
+    opacity: .5;
+}
+
+.sort-header[data-sort-dir] .sort-arrow {
+    opacity: 1;
+}
+
+.sort-header[data-sort-dir="descending"] .sort-arrow {
+    transform: rotate(180deg);
+}
+
+/* The row is the containing block for the row-wide link (.project-row-link::after). */
+.project-row {
+    position: relative;
+}
+
+.project-row:has(.project-row-link:focus-visible) {
+    outline: 2px solid var(--blue);
+    outline-offset: -2px;
+}
+
+/* Logo + name/description. */
+.project-row-main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.project-logo.is-sm {
+    width: 34px;
+    height: 34px;
+    font-size: 14px;
+}
+
+.project-row-link {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.project-row-link:focus-visible {
+    outline: none; /* the row draws the ring instead (see :has above) */
+}
+
+/* Underline the name whenever the row is hovered, since clicking anywhere on it opens the project. */
+.project-row:hover .project-row-link {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Same "stretched link" as .project-card-link::after, but over the row. */
+.project-row-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+/* The cards' negative margins are for their footer; in a row the button just sits in its 44px column. */
+.project-row .project-card-action {
+    margin: 0;
+}
+
+/* "+ New project" at the bottom of the list, like the dashed tile at the end of the grid. */
+.project-list-new {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 52px;
+    border: 0;
+    border-top: 1px dashed var(--divider);
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.project-list-new:hover {
+    color: var(--text);
+    background: color-mix(in srgb, var(--blue) 8%, transparent);
 }
 
 /* ---------- Kanban (project details) ---------- */
@@ -1262,6 +1668,20 @@ button.project-title-link {
     top: auto;
     right: auto;
     justify-self: end;
+}
+
+/* The "..." button is always there (so it's easy to find) but faded, so a column of them doesn't
+   compete with the task names. Only the summary fades: an open panel stays fully opaque.
+   .7 keeps the icon above 3:1 contrast in both themes. */
+.task-row-menu summary {
+    opacity: .7;
+    transition: opacity .15s ease;
+}
+
+.data-row:hover .task-row-menu summary,
+.data-row:focus-within .task-row-menu summary,
+.task-row-menu[open] summary {
+    opacity: 1;
 }
 
 /* ---------- Project detail page (Project/Detail) ---------- */
@@ -1679,6 +2099,76 @@ dialog.modal::backdrop {
 }
 
 /* ---------- Dashboard (Home/Index when logged in) ---------- */
+/* Date, greeting, then the "You have 1 overdue task" summary. */
+.dashboard-header {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* Stat cards that link to their list. Scoped to .kpi-card so the Trash and Profile stat cards don't change. */
+.kpi-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 20px 24px;
+    color: var(--text);
+}
+
+.kpi-card:hover {
+    background: var(--card-hover);
+    text-decoration: none;
+}
+
+.kpi-card .kpi-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.kpi-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 99px;
+}
+
+.kpi-dot.is-blue {
+    background: var(--bt);
+}
+
+.kpi-dot.is-muted {
+    background: var(--muted);
+}
+
+.kpi-dot.is-rose {
+    background: var(--rt);
+}
+
+.kpi-dot.is-green {
+    background: var(--gt);
+}
+
+/* The → only appears on hover or keyboard focus, as a hint that the card opens its list. */
+.kpi-arrow {
+    margin-left: auto;
+    opacity: 0;
+    transition: opacity .15s;
+}
+
+.kpi-card:hover .kpi-arrow,
+.kpi-card:focus-visible .kpi-arrow {
+    opacity: 1;
+}
+
+/* Overdue card while something is overdue: soft rose border, background unchanged. */
+.kpi-card.is-alert {
+    border-color: color-mix(in srgb, var(--rt) 35%, transparent);
+}
+
 .dashboard-overview {
     display: flex;
     flex-wrap: wrap;
@@ -1735,6 +2225,11 @@ dialog.modal::backdrop {
     font-size: 12px;
 }
 
+.dashboard-project-updated {
+    margin-top: 12px;
+    font-size: 12px;
+}
+
 .dashboard-tasks {
     min-width: 0;
     margin: 0;
@@ -1764,8 +2259,19 @@ dialog.modal::backdrop {
     padding: 0;
 }
 
+/* 44px click target around the 20px checkbox. The negative margins keep the row from growing. */
+.dashboard-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: -12px -6px -12px -12px;
+    cursor: pointer;
+}
+
 .dashboard-task {
-    align-items: flex-start;
+    align-items: center;
     padding: 14px 0;
     text-decoration: none;
 }

@@ -914,24 +914,72 @@ function setUpFilters({
 //   data-project-name / -date (yyyy-MM-dd) / -progress (0-100)
 function setUpProjectFilters() {
     const items = [...document.querySelectorAll("[data-project-item]")];
+    const orderSelect = document.querySelector("[data-project-sort]");
+    // The list view's Project / Progress / Due header buttons (Project/Index).
+    const sortHeaders = [...document.querySelectorAll("[data-project-sort-header]")];
 
     const byName = (a, b) => compareText(a.dataset.projectName, b.dataset.projectName);
 
     // Each sorter is a compare function. A yyyy-MM-dd string sorts correctly as plain text.
+    // dir is 1 for the natural direction below and -1 when the user flipped it.
     const sorters = {
-        // Finished projects last (same rule as the server's default order), then soonest due first.
-        due: (a, b) =>
+        // Finished projects last (same rule as the server's default order, and kept when flipped),
+        // then soonest due first.
+        due: (a, b, dir) =>
             (a.dataset.projectDue === "finished") - (b.dataset.projectDue === "finished") ||
-            a.dataset.projectDate.localeCompare(b.dataset.projectDate) ||
+            dir * a.dataset.projectDate.localeCompare(b.dataset.projectDate) ||
             byName(a, b),
-        name: byName,
+        name: (a, b, dir) => dir * byName(a, b),
         // Most complete first.
-        progress: (a, b) =>
-            Number(b.dataset.projectProgress) - Number(a.dataset.projectProgress) || byName(a, b)
+        progress: (a, b, dir) =>
+            dir * (Number(b.dataset.projectProgress) - Number(a.dataset.projectProgress)) || byName(a, b)
     };
+    // What each sorter's natural direction means, for the headers' arrows and screen reader text.
+    const naturalDirection = { due: "ascending", name: "ascending", progress: "descending" };
 
-    // sortInPlace sorts the grid cards and the list rows separately (they have different parents).
-    const applySort = sortBy => sortInPlace(items, sorters[sortBy] ?? sorters.due);
+    // The Sort select stays the one source of truth for *what* is sorted on. The direction lives here and
+    // isn't saved: picking another sort (in the select or a header) starts again in its natural direction.
+    let currentSort = null;
+    let flipped = false;
+
+    // Runs after every filter change (setUpFilters calls it with the select's value).
+    function applySort(sortBy) {
+        if (!sorters[sortBy]) sortBy = "due";
+        if (sortBy !== currentSort) {
+            currentSort = sortBy;
+            flipped = false;
+        }
+
+        const dir = flipped ? -1 : 1;
+        // sortInPlace sorts the grid cards and the list rows separately (they have different parents).
+        sortInPlace(items, (a, b) => sorters[sortBy](a, b, dir));
+        showSortOnHeaders(sortBy);
+    }
+
+    // Marks the sorted header (the CSS draws its arrow from data-sort-dir) and clears the others.
+    function showSortOnHeaders(sortBy) {
+        const natural = naturalDirection[sortBy];
+        const direction = flipped ? (natural === "ascending" ? "descending" : "ascending") : natural;
+
+        for (const header of sortHeaders) {
+            const isSorted = header.dataset.projectSortHeader === sortBy;
+            if (isSorted) header.dataset.sortDir = direction;
+            else delete header.dataset.sortDir;
+            header.querySelector("[data-sort-label]").textContent = isSorted ? `, sorted ${direction}` : "";
+        }
+    }
+
+    // A header click picks that sort in the select, or flips the direction if it's already the sort.
+    // Dispatching "change" runs the same path as using the select itself (setUpFilters listens for it),
+    // so the filters, the saved settings and the result count all stay in step.
+    for (const header of sortHeaders) {
+        header.addEventListener("click", () => {
+            const sortBy = header.dataset.projectSortHeader;
+            if (sortBy === currentSort) flipped = !flipped;
+            else orderSelect.value = sortBy;
+            orderSelect.dispatchEvent(new Event("change"));
+        });
+    }
 
     setUpFilters({
         prefix: "project",
@@ -939,7 +987,7 @@ function setUpProjectFilters() {
         items,
         // Every project is drawn twice (grid card + list row), so count from the grid only.
         countedItems: [...document.querySelectorAll("#project-grid > [data-project-item]")],
-        orderSelect: document.querySelector("[data-project-sort]"),
+        orderSelect,
         applyOrder: applySort
     });
 }

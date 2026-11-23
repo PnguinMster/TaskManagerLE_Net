@@ -10,6 +10,7 @@ public class DashboardViewModel
     public int ActiveProjectCount { get; init; }
     public int PendingTaskCount { get; init; }
     public int OverdueTaskCount { get; init; }
+    public int DueTodayTaskCount { get; init; }
     public int CompletedProjectCount { get; init; }
 
     public IReadOnlyList<DashboardProjectViewModel> RecentProjects { get; init; } = [];
@@ -20,8 +21,6 @@ public class DashboardProjectViewModel
 {
     public int Id { get; init; }
     public string Name { get; init; } = string.Empty;
-
-    public string Description { get; init; } = string.Empty;
     public int TotalTaskCount { get; init; }
     public int CompletedTaskCount { get; init; }
 

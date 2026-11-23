@@ -7,38 +7,55 @@
     // Not RecentProjects.Count: that list leaves archived projects out, so it can be empty for a user
     // who has projects. Computed once so the subtitle and empty-state card agree.
     bool hasNoProjects = !Model.HasAnyProjects;
+    bool hasOverdue = Model.OverdueTaskCount > 0;
 
-    <header class="page-header">
-        <div>
-            <h1>Welcome back, @User.Identity?.Name</h1>
-            <p class="muted">
-                @(hasNoProjects
-                    ? "Let us set up your first project."
-                    : "Here is where your projects stand today.")
-            </p>
-        </div>
+    // "1 overdue task and 2 tasks due today": the summary under the greeting. Empty when nothing is urgent.
+    var attention = new List<string>();
+    if (hasOverdue)
+        attention.Add(Model.OverdueTaskCount == 1 ? "1 overdue task" : $"{Model.OverdueTaskCount} overdue tasks");
+    if (Model.DueTodayTaskCount > 0)
+        attention.Add(Model.DueTodayTaskCount == 1 ? "1 task due today" : $"{Model.DueTodayTaskCount} tasks due today");
+
+    DateTime utcNow = TimeProvider.UtcNow();
+
+    <header class="dashboard-header">
+        <p class="muted small">@TimeProvider.GetLocalNow().ToString("dddd, MMMM d")</p>
+        <h1>Welcome back, @User.Identity?.Name</h1>
+        <p class="muted">
+            @if (hasNoProjects) {
+                <text>Let us set up your first project.</text>
+            }
+            else if (attention.Count > 0) {
+                <text>You have <strong class="text-strong">@string.Join(" and ", attention)</strong>.</text>
+            }
+            else {
+                <text>Nothing is overdue or due today.</text>
+            }
+        </p>
     </header>
 
+    @* Each card links to its list. The dot ties the number to its badge colour; only Overdue
+       gets a coloured number and border, and only when something is actually overdue. *@
     <section class="grid-kpi" aria-label="Project and task statistics">
-        <article class="card">
-            <p class="kpi-label">Projects in progress</p>
-            <p class="kpi-value text-blue">@Model.ActiveProjectCount</p>
-        </article>
+        <a class="card kpi-card" asp-controller="Project" asp-action="Index">
+            <span class="kpi-label"><span class="kpi-dot is-blue" aria-hidden="true"></span>Projects in progress<span class="kpi-arrow" aria-hidden="true">→</span></span>
+            <span class="kpi-value">@Model.ActiveProjectCount</span>
+        </a>
 
-        <article class="card">
-            <p class="kpi-label">Pending tasks</p>
-            <p class="kpi-value">@Model.PendingTaskCount</p>
-        </article>
+        <a class="card kpi-card" asp-controller="Task" asp-action="Index">
+            <span class="kpi-label"><span class="kpi-dot is-muted" aria-hidden="true"></span>Pending tasks<span class="kpi-arrow" aria-hidden="true">→</span></span>
+            <span class="kpi-value">@Model.PendingTaskCount</span>
+        </a>
 
-        <article class="card">
-            <p class="kpi-label">Overdue tasks</p>
-            <p class="kpi-value text-rose">@Model.OverdueTaskCount</p>
-        </article>
+        <a class="card kpi-card @(hasOverdue ? "is-alert" : "")" asp-controller="Task" asp-action="Index">
+            <span class="kpi-label"><span class="kpi-dot is-rose" aria-hidden="true"></span>Overdue tasks<span class="kpi-arrow" aria-hidden="true">→</span></span>
+            <span class="kpi-value @(hasOverdue ? "text-rose" : "")">@Model.OverdueTaskCount</span>
+        </a>
 
-        <article class="card">
-            <p class="kpi-label">Completed projects</p>
-            <p class="kpi-value text-green">@Model.CompletedProjectCount</p>
-        </article>
+        <a class="card kpi-card" asp-controller="Project" asp-action="Index">
+            <span class="kpi-label"><span class="kpi-dot is-green" aria-hidden="true"></span>Completed projects<span class="kpi-arrow" aria-hidden="true">→</span></span>
+            <span class="kpi-value">@Model.CompletedProjectCount</span>
+        </a>
     </section>
 
     @if (hasNoProjects) {
@@ -57,7 +74,62 @@
         </section>
     }
     else {
+        @* Tasks first (left): they're what the user acts on. Projects on the right are a read-only summary. *@
         <section class="dashboard-overview" aria-label="Project and task overview">
+            <section class="dashboard-task-section">
+                <div class="section-head">
+                    <h2>Tasks due soon</h2>
+                    <a asp-controller="Task" asp-action="Index">All tasks →</a>
+                </div>
+
+                @if (Model.UpcomingTasks.Count == 0) {
+                    <div class="card card-dashed empty-state dashboard-tasks-empty">
+                        <h3>Nothing due soon</h3>
+
+                        <p class="muted">
+                            You have no open tasks. Add a task to one of your projects and it will show up here.
+                        </p>
+                    </div>
+                }
+                else {
+                    <div class="card dashboard-tasks">
+                        <div class="dashboard-task-list">
+                            @foreach (var task in Model.UpcomingTasks) {
+                                <div class="row dashboard-task">
+                                    <form asp-controller="Task"
+                                          asp-action="ToggleCompletion"
+                                          asp-route-taskId="@task.Id"
+                                          method="post"
+                                          class="dashboard-complete-form">
+                                        @* Upcoming tasks are all open, so toggling always marks them done. *@
+                                        <partial name="_ReturnUrlInput" />
+                                        @* The label is the 44px click target around the 20px box. *@
+                                        <label class="dashboard-check">
+                                            <input type="checkbox"
+                                                   class="checkbox"
+                                                   aria-label="Complete @task.Name"
+                                                   data-submit-on-change />
+                                        </label>
+                                    </form>
+                                    <span class="dashboard-task-details">
+                                        <span class="dashboard-task-name">@task.Name</span>
+                                        <span class="small dashboard-task-meta">
+                                            <a class="text-blue"
+                                               asp-controller="Project"
+                                               asp-action="Detail"
+                                               asp-route-projectId="@task.ProjectId">@task.ProjectName</a>
+                                        </span>
+                                    </span>
+
+                                    @* Upcoming tasks are all open (DashboardService filters them), so IsFinished is false. *@
+                                    <partial name="_DueLabel" model="new DueLabelViewModel(task.DueDate, false)" />
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </section>
+
             <section class="dashboard-projects">
                 <div class="section-head">
                     <h2>Recent projects</h2>
@@ -83,73 +155,14 @@
                                 <span class="badge @badgeClass">@statusLabel</span>
                             </div>
 
-                            <p class="muted dashboard-project-description">
-                                @(string.IsNullOrWhiteSpace(project.Description)
-                                    ? "No description provided"
-                                    : project.Description)
-                            </p>
-
                             <partial name="_ProgressBar" model="project.Progress" />
+
+                            <p class="small muted dashboard-project-updated">
+                                Updated @project.UpdatedAtUtc.ToRelativeDisplay(utcNow)
+                            </p>
                         </a>
                     }
                 </div>
-            </section>
-
-            <section class="dashboard-task-section">
-                <div class="section-head">
-                    <h2>Tasks due soon</h2>
-                    <a asp-controller="Task" asp-action="Index">All tasks →</a>
-                </div>
-
-                @if (Model.UpcomingTasks.Count == 0) {
-                    <div class="card card-dashed empty-state dashboard-tasks-empty">
-                        <h3>Nothing due soon</h3>
-
-                        <p class="muted">
-                            You have no upcoming tasks. Add a task to one of your projects and it will show up here.
-                        </p>
-
-                        <a asp-controller="Task" asp-action="Index" class="btn btn-primary">Go to tasks</a>
-                    </div>
-                }
-                else {
-                    <div class="card dashboard-tasks">
-                        <div class="dashboard-task-list">
-                            @foreach (var task in Model.UpcomingTasks) {
-                                <div class="row dashboard-task">
-                                    <form asp-controller="Task"
-                                          asp-action="ToggleCompletion"
-                                          asp-route-taskId="@task.Id"
-                                          method="post"
-                                          class="dashboard-complete-form">
-                                        @* Upcoming tasks are all open, so toggling always marks them done. *@
-                                        <partial name="_ReturnUrlInput" />
-                                        <input type="checkbox"
-                                               class="checkbox"
-                                               aria-label="Complete @task.Name"
-                                               data-submit-on-change />
-                                    </form>
-                                    <span class="dashboard-task-details">
-                                        <span class="dashboard-task-name">@task.Name</span>
-                                        <span class="small dashboard-task-meta">
-                                            <a class="text-blue"
-                                               asp-controller="Project"
-                                               asp-action="Detail"
-                                               asp-route-projectId="@task.ProjectId">@task.ProjectName</a>
-                                        </span>
-                                    </span>
-
-                                    @* Right edge of the row (.dashboard-task-details is flex: 1): due date stacked over priority. *@
-                                    <span class="dashboard-task-aside">
-                                        @* Upcoming tasks are all open (DashboardService filters them), so IsFinished is false. *@
-                                        <partial name="_DueLabel" model="new DueLabelViewModel(task.DueDate, false)" />
-                                        <partial name="_PriorityBadge" model="task.Priority" />
-                                    </span>
-                                </div>
-                            }
-                        </div>
-                    </div>
-                }
             </section>
         </section>
     }

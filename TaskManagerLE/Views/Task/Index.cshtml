@@ -22,6 +22,18 @@
     // Each task's due group (DueGroupExtensions.GetDueGroup, the same rule as the Projects page). A done or
     // cancelled task is "Finished", so it never counts as overdue or due soon and only matches "Any time".
     DueGroup DueGroupOf(TaskListItemViewModel task) => task.GetDueGroup(today);
+    int overdueCount = Model.Tasks.Count(t => DueGroupOf(t) == DueGroup.Overdue);
+    int dueSoonCount = Model.Tasks.Count(t => DueGroupOf(t) is DueGroup.Today or DueGroup.ThisWeek);
+
+    // The line under the title, e.g. "13 tasks · 10 open · 2 overdue · 5 due soon". Same pattern as the
+    // Projects page: overdue and due soon are left out when they're 0, so it only mentions what needs attention.
+    var headerParts = new List<string>
+    {
+        Model.TotalTaskCount == 1 ? "1 task" : $"{Model.TotalTaskCount} tasks",
+        $"{openTasks.Count} open"
+    };
+    if (overdueCount > 0) headerParts.Add($"{overdueCount} overdue");
+    if (dueSoonCount > 0) headerParts.Add($"{dueSoonCount} due soon");
 
     // Quick views are presets for the Filters panel: clicking one ticks these statuses, picks this
     // due range and clears Priority and Project. site.js highlights the view that matches the panel.
@@ -29,10 +41,8 @@
     var quickViews = new[]
     {
         (Label: "Open", Statuses: openStatusKeys, Due: "any", Count: openTasks.Count),
-        (Label: "Overdue", Statuses: openStatusKeys, Due: "overdue",
-            Count: Model.Tasks.Count(t => DueGroupOf(t) == DueGroup.Overdue)),
-        (Label: "Due soon", Statuses: openStatusKeys, Due: "week",
-            Count: Model.Tasks.Count(t => DueGroupOf(t) is DueGroup.Today or DueGroup.ThisWeek)),
+        (Label: "Overdue", Statuses: openStatusKeys, Due: "overdue", Count: overdueCount),
+        (Label: "Due soon", Statuses: openStatusKeys, Due: "week", Count: dueSoonCount),
         (Label: "In review", Statuses: StatusKey(TaskStatus.Review), Due: "any", Count: Model.Tasks.Count(t => t.Status == TaskStatus.Review)),
         (Label: "Done", Statuses: StatusKey(TaskStatus.Done), Due: "any", Count: Model.Tasks.Count(t => t.Status == TaskStatus.Done))
     };
@@ -55,11 +65,13 @@
         .ToList();
 }
 
-<header class="page-header">
-    <div>
+@* page-header-plain drops the header's bottom line: the quick-view tabs below draw their own (same as Projects).
+   The toolbar is always shown, even with no tasks: "Include archived projects" may be the way to bring some back. *@
+<header class="page-header page-header-plain">
+    <div class="stack tight">
         <h1>Tasks</h1>
         <p class="muted">
-            @($"{Model.TotalTaskCount} tasks across {Model.ProjectCount} projects")
+            @(Model.TotalTaskCount == 0 ? "No tasks yet" : string.Join(" · ", headerParts))
         </p>
     </div>
 
@@ -68,32 +80,39 @@
     </button>
 </header>
 
-@* Filters run in the browser: see setUpTaskFilters in site.js and the data-task-* attributes on each row.
-   Row 1: quick views (everyday shortcuts) and search. Row 2: the Filters panel, a chip for each filter
-   that is on, and Group by (a view choice, not a filter, so Clear all leaves it alone). *@
-<div class="stack">
-    <div class="row wrap">
-        <div class="pills" role="group" aria-label="Quick views">
-            @foreach (var view in quickViews) {
-                <button type="button"
-                        data-task-view
-                        data-view-statuses="@view.Statuses"
-                        data-view-due="@view.Due"
-                        aria-pressed="false">
-                    @view.Label <span class="pill-count">@view.Count</span>
-                </button>
-            }
-        </div>
-
-        <div class="sp"></div>
-        <input class="input input-inline"
-               type="search"
-               placeholder="Search tasks…"
-               aria-label="Search tasks"
-               data-task-search />
+@* Filters run in the browser: see setUpTaskFilters in site.js, which finds every control by its data-task-*
+   attribute. Same layout and classes as the Projects toolbar, so both pages look and work alike:
+   1. quick views as tabs  2. search, Filters and Group by  3. the result count and chips. *@
+<div class="list-toolbar">
+    <div class="view-tabs" role="group" aria-label="Quick views">
+        @foreach (var view in quickViews) {
+            <button type="button"
+                    class="view-tab"
+                    data-task-view
+                    data-view-statuses="@view.Statuses"
+                    data-view-due="@view.Due"
+                    aria-pressed="false">
+                @view.Label <span class="view-tab-count">@view.Count</span>
+            </button>
+        }
     </div>
 
-    <div class="row wrap">
+    <div class="row wrap toolbar-row">
+        @* A label around the input, so clicking the icon focuses the box too. *@
+        <label class="search-field">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                 aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="m20 20-3.5-3.5"></path>
+            </svg>
+            <input data-task-search
+                   class="input"
+                   type="search"
+                   placeholder="Search tasks"
+                   aria-label="Search tasks" />
+        </label>
+
         @* A <details> like the row menus (task-card-menu): it opens and closes by itself, and
            setUpClickOutsideToClose closes it on an outside click or Escape. *@
         <details class="filter-panel">
@@ -186,8 +205,25 @@
             </div>
         </details>
 
-        @* One removable chip per active filter, built by site.js. "display: contents" lets the chips
-           sit in this row as if they were its own children. *@
+        <div class="sp"></div>
+
+        @* Group by is a view choice, not a filter, so Clear all leaves it alone. The visible "Group" text
+           is the select's label (same pattern as "Sort" on Projects). *@
+        <label class="toolbar-select">
+            <span class="muted">Group</span>
+            <select data-task-group-by>
+                <option value="due">Due date</option>
+                <option value="project">Project</option>
+                <option value="priority">Priority</option>
+                <option value="none">None</option>
+            </select>
+        </label>
+    </div>
+
+    @* "Showing 6 of 10 tasks", then a chip per active filter. "display: contents" on the chips' wrapper
+       lets them sit in this row as if they were its own children. *@
+    <div class="row wrap results-line">
+        <p class="muted small" role="status" data-shown-summary></p>
         <div class="filter-chips" data-filter-chips></div>
 
         @* The archived setting lives on the server, so its chip is a plain link that reloads without it. *@
@@ -206,19 +242,7 @@
         <button type="button" class="btn btn-text text-blue filter-clear-all" data-task-clear-filters data-clear-all hidden>
             Clear all
         </button>
-
-        <div class="sp"></div>
-
-        <select class="input input-inline" aria-label="Group by" data-task-group-by>
-            <option value="due">Group by: Due date</option>
-            <option value="project">Group by: Project</option>
-            <option value="priority">Group by: Priority</option>
-            <option value="none">No grouping</option>
-        </select>
     </div>
-
-    @* "Showing 6 of 10 tasks", so it's always clear the filters are hiding something. *@
-    <p class="muted small" role="status" data-shown-summary></p>
 </div>
 
 @{

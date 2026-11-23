@@ -10,7 +10,7 @@ namespace TaskManagerLE.Services;
 public class DashboardService(ApplicationDbContext context, TimeProvider timeProvider)
 {
     private const int RecentProjectsLimit = 3;
-    private const int UpcomingTasksLimit = 3;
+    private const int UpcomingTasksLimit = 5;
 
     // Always the signed-in user's own work, admins included (list pages show admins everything).
     public async Task<DashboardViewModel> GetDashboardAsync(string userId)
@@ -37,6 +37,8 @@ public class DashboardService(ApplicationDbContext context, TimeProvider timePro
 
         int overdueTasks = await openTasks.CountAsync(t => t.DueDate < today);
 
+        int dueTodayTasks = await openTasks.CountAsync(t => t.DueDate == today);
+
         List<DashboardProjectViewModel> recentProjects = await context.ProjectItems
             .AsNoTracking()
             .Where(p => p.OwnerId == userId && p.Status != ProjectStatus.Archived)
@@ -46,7 +48,6 @@ public class DashboardService(ApplicationDbContext context, TimeProvider timePro
             {
                 Id = p.Id,
                 Name = p.Name,
-                Description = p.Description,
                 Status = p.Status,
                 UpdatedAtUtc = p.UpdatedAtUtc,
                 // Progress rule: see ProjectService.GetProjectCardsAsync.
@@ -55,8 +56,8 @@ public class DashboardService(ApplicationDbContext context, TimeProvider timePro
             })
             .ToListAsync();
 
+        // Overdue tasks are included: sorted by due date, they come first, which is where they need to be.
         List<DashboardTaskViewModel> upcomingTasks = await openTasks
-            .Where(t => t.DueDate >= today)
             .OrderBy(t => t.DueDate)
             .Take(UpcomingTasksLimit)
             .Select(t => new DashboardTaskViewModel
@@ -77,6 +78,7 @@ public class DashboardService(ApplicationDbContext context, TimeProvider timePro
             CompletedProjectCount = projectCounts.FirstOrDefault(c => c.Status == ProjectStatus.Completed)?.Count ?? 0,
             PendingTaskCount = pendingTasks,
             OverdueTaskCount = overdueTasks,
+            DueTodayTaskCount = dueTodayTasks,
             RecentProjects = recentProjects,
             UpcomingTasks = upcomingTasks,
         };
