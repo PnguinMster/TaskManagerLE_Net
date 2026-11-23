@@ -181,7 +181,7 @@ async function submitModalForm(form) {
     });
 }
 
-// Trash page: the type pills (All / Projects / Tasks), the search box and "Sort by".
+// Trash page: the type tabs (All / Projects / Tasks), the search box and "Sort".
 // Each row carries data-trash-item="project|task", data-trash-text (what the search looks at),
 // data-trash-name and data-trash-date (ISO date).
 function setUpTrashFilters() {
@@ -193,6 +193,7 @@ function setUpTrashFilters() {
     const table = document.getElementById("trash-table");
     const noResults = document.getElementById("trash-no-results");
     const clearButtons = document.querySelectorAll("[data-trash-clear-filters]");
+    const clearAllButton = document.querySelector("[data-trash-clear-all]");
     // Not on the Trash page, or the trash is empty (the server shows its own empty state then).
     if (!search || !sortSelect || !summary || !table || !noResults) return;
 
@@ -208,22 +209,24 @@ function setUpTrashFilters() {
             item.hidden = !(matchesType(item, activeFilter) && matchesSearch(item, searchText));
         });
 
-        // Each pill counts the rows it would show with the current search.
+        // Each tab counts the rows it would show with the current search.
         filters.forEach(button => {
             const count = items.filter(item =>
                 matchesType(item, button.dataset.trashFilter) && matchesSearch(item, searchText)).length;
-            button.querySelector(".pill-count").textContent = String(count);
+            button.querySelector(".view-tab-count").textContent = String(count);
         });
+
+        // Clear all only makes sense while something is narrowing the list.
+        if (clearAllButton) clearAllButton.hidden = activeFilter === "all" && searchText === "";
 
         showResultCount({ items, noun: "item", summary, noResults, resultsElement: table });
     }
 
+    // aria-pressed marks the chosen tab; the CSS (.view-tab[aria-pressed="true"]) draws its underline.
     function setFilter(type) {
         activeFilter = type;
         filters.forEach(button => {
-            const isActive = button.dataset.trashFilter === type;
-            button.classList.toggle("is-active", isActive);
-            button.setAttribute("aria-pressed", String(isActive));
+            button.setAttribute("aria-pressed", String(button.dataset.trashFilter === type));
         });
         filterItems();
     }
@@ -312,14 +315,9 @@ function setUpEmptyTrashDialog() {
 
     const check = document.getElementById("empty-trash-check");
     const okButton = document.getElementById("empty-trash-ok");
-    const detail = document.getElementById("empty-trash-detail");
-    const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-    openButton.addEventListener("click", () => {
-        detail.textContent =
-            `${plural(openButton.dataset.projects, "project")}, ${plural(openButton.dataset.tasks, "task")}`;
-        dialog.showModal();
-    });
+    // The counts in the dialog are written by the server (Trash/Index.cshtml), so opening is all that's left.
+    openButton.addEventListener("click", () => dialog.showModal());
 
     check.addEventListener("change", () => { okButton.disabled = !check.checked; });
 

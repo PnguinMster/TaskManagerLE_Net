@@ -1017,8 +1017,32 @@ strong {
     --cols: minmax(240px, 1fr) 130px 200px 150px 44px;
 }
 
+/* Item (icon + name) | Deleted | actions. The type has no column: the icon and sub-line show it. */
 .cols-trash {
-    --cols: 110px minmax(240px, 2.4fr) 160px 280px;
+    --cols: minmax(280px, 1fr) 170px 300px;
+}
+
+/* Trash row: the type's icon tile next to the name. min-width: 0 lets a long name truncate. */
+.trash-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+/* "Project" / "Task" at the start of the sub-line, in the type's colour. */
+.trash-type {
+    font-weight: 600;
+}
+
+/* "Restoring a project brings back..." footer at the bottom of the Trash table card. */
+.trash-note {
+    padding: 12px 20px;
+    border-top: 1px solid var(--divider);
+}
+
+.text-end {
+    text-align: end;
 }
 
 /* Main cell of a row (name + sub-line). min-width: 0 lets a long name shrink and truncate. */
@@ -1844,6 +1868,18 @@ dialog.modal::backdrop {
     --tile: var(--at);
 }
 
+.icon-tile.is-purple {
+    --tile: var(--pt);
+}
+
+/* Small tile in a table row (Trash: project / task icon next to the name). */
+.icon-tile.is-sm {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+}
+
 .icon-tile.is-lg {
     width: 64px;
     height: 64px;
@@ -1891,6 +1927,44 @@ dialog.modal::backdrop {
 .summary-detail {
     color: var(--muted);
     font-size: 13px;
+}
+
+/* A .summary-panel with several lines, one per count (the Empty Trash dialog):
+   label on the left, the number on the right, a divider between lines. */
+.summary-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--divider);
+    border-radius: 12px;
+    background: var(--pill);
+    overflow: hidden; /* keeps the total line's tint inside the rounded corners */
+}
+
+.summary-list > li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+}
+
+.summary-list > li + li {
+    border-top: 1px solid var(--divider);
+}
+
+/* The last line: how many items go in total, tinted to say "this is the destructive part". */
+.summary-list > .is-total {
+    background: color-mix(in srgb, var(--rt) 8%, transparent);
+    font-weight: 600;
+}
+
+.summary-label {
+    flex: 1;
+    min-width: 0;
+}
+
+.summary-count {
+    font-weight: 600;
 }
 
 /* ---------- Toasts ---------- */

@@ -2,45 +2,63 @@
 
 @{
     ViewData["Title"] = "Trash";
+
+    // Counted from the rows, not Model.TaskCount: that also counts tasks hidden inside a deleted
+    // project, which have no row of their own (they come back with the project).
+    int projectRows = Model.Items.Count(item => item.IsProject);
+    int taskRows = Model.Items.Count - projectRows;
+    int tasksInsideProjects = Model.TaskCount - taskRows;
+    bool hasItems = Model.Items.Count > 0;
+
+    string Plural(int count, string word) => count == 1 ? $"1 {word}" : $"{count} {word}s";
+
+    // "3 projects · 4 tasks · 7 tasks inside those projects", like the Tasks page header.
+    List<string> headerParts = [];
+    if (projectRows > 0)
+        headerParts.Add(Plural(projectRows, "project"));
+    if (taskRows > 0)
+        headerParts.Add(Plural(taskRows, "task"));
+    if (tasksInsideProjects > 0)
+        headerParts.Add($"{Plural(tasksInsideProjects, "task")} inside {(projectRows == 1 ? "that project" : "those projects")}");
+
+    // For the "Deleted" column: "2 hours ago" etc. TimeProvider comes from _ViewImports (same as Home/Index).
+    DateTime utcNow = TimeProvider.UtcNow();
 }
 
-<header class="page-header">
-    <div>
+@* page-header-plain drops the header's bottom line when the quick-view tabs below draw their own
+   (same as Projects and Tasks). *@
+<header class="page-header @(hasItems ? "page-header-plain" : "")">
+    <div class="stack tight">
         <h1>Trash</h1>
-        <p class="muted">Deleted projects and tasks you can still restore</p>
+        <p class="muted">
+            @(hasItems ? string.Join(" · ", headerParts) : "Deleted projects and tasks you can still restore")
+        </p>
     </div>
 
-    <div class="row">
-        @* The form tag helper adds the anti-forgery token. No confirm dialog: restoring loses nothing. *@
-        <form asp-controller="Trash" asp-action="RestoreAll" method="post">
-            <button type="submit" class="btn btn-success">Restore all</button>
-        </form>
-        <button type="button" class="btn btn-danger" id="empty-trash-open"
-                data-projects="@Model.ProjectCount" data-tasks="@Model.TaskCount">Empty Trash</button>
-    </div>
+    @* Nothing to restore or empty when the Trash is empty, so the buttons only show with items.
+       Outlined rather than filled: neither should shout, and Empty Trash has its own confirm dialog. *@
+    @if (hasItems) {
+        <div class="row wrap">
+            @* The form tag helper adds the anti-forgery token. No confirm dialog: restoring loses nothing. *@
+            <form asp-controller="Trash" asp-action="RestoreAll" method="post">
+                <button type="submit" class="btn btn-outline-success">
+                    <partial name="_RestoreIcon" model="16" />
+                    Restore all
+                </button>
+            </form>
+            @* The "…" says this opens a dialog first instead of acting right away. *@
+            <button type="button" class="btn btn-soft-danger" id="empty-trash-open">
+                <partial name="_TrashIcon" model="16" />
+                Empty Trash…
+            </button>
+        </div>
+    }
 </header>
 
-@* Same stat cards as the dashboard (Home/Index). *@
-<section class="grid-kpi" aria-label="Trash summary">
-    <article class="card">
-        <p class="kpi-label">Deleted projects</p>
-        <p class="kpi-value text-blue">@Model.ProjectCount</p>
-    </article>
-
-    <article class="card">
-        <p class="kpi-label">Deleted tasks</p>
-        <p class="kpi-value text-purple">@Model.TaskCount</p>
-    </article>
-
-    <article class="card">
-        <p class="kpi-label">Total in Trash</p>
-        <p class="kpi-value">@Model.TotalCount</p>
-    </article>
-</section>
-
-@* "Empty Trash" confirmation. Same markup and classes as _ConfirmDialog, so the two look the same,
-   but written out here because it needs a checkbox and a real form (the browser posts it, no site.js
-   submit). The button stays disabled until the checkbox is ticked (see setUpEmptyTrashDialog in site.js). *@
+@* "Empty Trash" confirmation. Same dialog classes as _ConfirmDialog, so the two look alike, but
+   written out here because it needs a count breakdown, a checkbox and a real form (the browser posts
+   it, no site.js submit). The button stays disabled until the checkbox is ticked (see
+   setUpEmptyTrashDialog in site.js). *@
 <dialog id="empty-trash-dialog" class="modal modal-sm" role="alertdialog" aria-labelledby="empty-trash-title">
     @* The form tag helper adds the anti-forgery token for us. *@
     <form asp-controller="Trash" asp-action="EmptyTrash" method="post" class="confirm">
@@ -50,19 +68,42 @@
         <div class="stack tight">
             <h2 id="empty-trash-title" class="confirm-title">Empty Trash permanently?</h2>
             <p class="muted">
-                This permanently deletes everything in the Trash. These items cannot be restored afterwards.
+                Everything below is deleted for good. You won't be able to restore any of it.
             </p>
         </div>
-        <div class="summary-panel">
-            <span class="muted summary-icon">
-                <partial name="_TrashIcon" model="14" />
-            </span>
-            <span class="summary-name">Items in Trash</span>
-            <span class="muted summary-detail" id="empty-trash-detail"></span>
-        </div>
+
+        @* What will be deleted, written by the server (the counts are already in the model, so
+           site.js doesn't need to fill them in). Model.TaskCount includes the tasks inside deleted
+           projects, which is why they're called out: they go too, though they have no row of their own. *@
+        <ul class="summary-list" aria-label="What will be deleted">
+            @if (Model.ProjectCount > 0) {
+                <li>
+                    <span class="summary-icon"><partial name="_FolderIcon" model="14" /></span>
+                    <span class="summary-label">Projects</span>
+                    <span class="summary-count">@Model.ProjectCount</span>
+                </li>
+            }
+            @if (Model.TaskCount > 0) {
+                <li>
+                    <span class="summary-icon"><partial name="_TaskIcon" model="14" /></span>
+                    <span class="summary-label">
+                        Tasks
+                        @if (tasksInsideProjects > 0) {
+                            <span class="muted">(@tasksInsideProjects inside @(projectRows == 1 ? "that project" : "those projects"))</span>
+                        }
+                    </span>
+                    <span class="summary-count">@Model.TaskCount</span>
+                </li>
+            }
+            <li class="is-total">
+                <span class="summary-label">Deleted forever</span>
+                <span class="summary-count text-rose">@Plural(Model.TotalCount, "item")</span>
+            </li>
+        </ul>
+
         <label class="filter-check">
             <input type="checkbox" class="checkbox" id="empty-trash-check" name="confirmed" value="true" />
-            <span>I understand this cannot be undone</span>
+            <span>I understand this can't be undone</span>
         </label>
         <div class="actions">
             <button type="button" class="btn" id="empty-trash-cancel">Cancel</button>
@@ -95,7 +136,7 @@
     var trashUrl = Url.Action("Index", "Trash") ?? "/Trash";
 }
 
-@if (Model.Items.Count == 0) {
+@if (!hasItems) {
     <section class="card card-dashed empty-state">
         <div class="icon-tile is-lg is-green" aria-hidden="true">
             <partial name="_TrashIcon" model="28" />
@@ -104,69 +145,84 @@
         <h2>Trash is empty</h2>
 
         <p class="muted">
-            Deleted projects and tasks will show up here so you can restore them.
+            When you delete a project or task, it comes here first, so you can bring it back if you change your mind.
         </p>
+
+        @* Links, not buttons: they go to another page. The .btn classes only make them look like buttons. *@
+        <div class="row wrap center">
+            <a class="btn btn-primary" asp-controller="Project" asp-action="Index">Go to Projects</a>
+            <a class="btn" asp-controller="Task" asp-action="Index">View tasks</a>
+        </div>
     </section>
 }
 else {
-    // Counted from the rows below, not Model.TaskCount: that also counts tasks hidden inside a
-    // deleted project, which have no row of their own (they come back with the project).
-    int projectRows = Model.Items.Count(item => item.IsProject);
-    int taskRows = Model.Items.Count - projectRows;
+    @* Same toolbar and classes as the Projects and Tasks pages (list-toolbar), so all three look alike:
+       1. quick views as tabs  2. search and Sort  3. the "Showing X of Y" line.
+       site.js (setUpTrashFilters) finds every control by its data-trash-* attribute. *@
+    <div class="list-toolbar">
+        @* The counts start as the server's totals; site.js updates them as you search.
+           aria-pressed marks the chosen tab; the CSS draws its underline from it. *@
+        <div class="view-tabs" role="group" aria-label="Filter Trash items">
+            <button type="button" class="view-tab" data-trash-filter="all" aria-pressed="true">
+                All items <span class="view-tab-count">@Model.Items.Count</span>
+            </button>
+            <button type="button" class="view-tab" data-trash-filter="project" aria-pressed="false">
+                Projects <span class="view-tab-count">@projectRows</span>
+            </button>
+            <button type="button" class="view-tab" data-trash-filter="task" aria-pressed="false">
+                Tasks <span class="view-tab-count">@taskRows</span>
+            </button>
+        </div>
 
-    @* Same layout as the Tasks and Projects pages: the filter row, then a "Showing X of Y" line.
-       The page container's gap spaces it from the table, as on the Projects page. *@
-    <div class="stack">
-        <div class="row wrap">
-            @* The counts start as the server's totals; site.js updates them as you search. *@
-            <div class="pills" role="group" aria-label="Filter Trash items">
-                <button type="button"
-                        class="is-active"
-                        data-trash-filter="all"
-                        aria-pressed="true">
-                    All items <span class="pill-count">@Model.Items.Count</span>
-                </button>
-                <button type="button"
-                        data-trash-filter="project"
-                        aria-pressed="false">
-                    Projects <span class="pill-count">@projectRows</span>
-                </button>
-                <button type="button"
-                        data-trash-filter="task"
-                        aria-pressed="false">
-                    Tasks <span class="pill-count">@taskRows</span>
-                </button>
-            </div>
+        <div class="row wrap toolbar-row">
+            @* A label around the input, so clicking the icon focuses the box too (same as Projects). *@
+            <label class="search-field">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                     aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <path d="m20 20-3.5-3.5"></path>
+                </svg>
+                <input data-trash-search
+                       class="input"
+                       type="search"
+                       placeholder="Search Trash"
+                       aria-label="Search Trash" />
+            </label>
 
             <div class="sp"></div>
 
-            <input class="input input-inline"
-                   type="search"
-                   placeholder="Search Trash…"
-                   aria-label="Search Trash"
-                   data-trash-search />
-
-            @* Reorders the rows in the browser (site.js). Same look as "Sort by" on the Projects page. *@
-            <select class="input input-inline" aria-label="Sort by" data-trash-sort>
-                <option value="newest">Sort by: Newest deleted</option>
-                <option value="oldest">Sort by: Oldest deleted</option>
-                <option value="name">Sort by: Name</option>
-            </select>
+            @* Reorders the rows in the browser (site.js). The visible "Sort" text is the select's label. *@
+            <label class="toolbar-select">
+                <span class="muted">Sort</span>
+                <select data-trash-sort>
+                    <option value="newest">Newest deleted</option>
+                    <option value="oldest">Oldest deleted</option>
+                    <option value="name">Name</option>
+                </select>
+            </label>
         </div>
 
-        @* Filled in by site.js, so it's always clear when the filters are hiding something. *@
-        <p class="muted small" role="status" data-trash-summary></p>
+        @* Filled in by site.js, so it's always clear when the filters are hiding something.
+           Clear all shows only while a tab or the search is narrowing the list. *@
+        <div class="row wrap results-line">
+            <p class="muted small" role="status" data-trash-summary></p>
+            <button type="button" class="btn btn-text text-blue filter-clear-all"
+                    data-trash-clear-filters data-trash-clear-all hidden>
+                Clear all
+            </button>
+        </div>
     </div>
 
     @* Card outside, scroller inside: card-flush has overflow:hidden, so it would clip a wider scroller. *@
     <div class="card card-flush" id="trash-table">
         <div class="data-scroll">
             <div class="data-table cols-trash">
+                @* The type is shown by the icon and the "Project ·" / "Task ·" sub-line, so it has no column. *@
                 <div class="data-row data-head">
-                    <span>Type</span>
                     <span>Item</span>
                     <span>Deleted</span>
-                    <span></span>
+                    <span class="text-end">Actions</span>
                 </div>
 
                 @foreach (TrashItemViewModel item in Model.Items) {
@@ -186,55 +242,75 @@ else {
                          data-trash-text="@item.Name @item.ProjectName"
                          data-trash-name="@item.Name"
                          data-trash-date="@(item.DeletedAtUtc?.ToString("o") ?? "")">
-                        @if (item.IsProject) {
-                            <span class="badge badge-blue badge-icon">
-                                <partial name="_FolderIcon" model="14" />
-                                Project
-                            </span>
-                        }
-                        else {
-                            <span class="badge badge-purple badge-icon">
-                                <partial name="_TaskIcon" model="14" />
-                                Task
-                            </span>
-                        }
-
-                        <div class="cell-main">
-                            <div class="cell-title">@item.Name</div>
-                            <div class="muted small">
+                        <div class="trash-item">
+                            <span class="icon-tile is-sm @(item.IsProject ? "" : "is-purple")" aria-hidden="true">
                                 @if (item.IsProject) {
-                                    @(item.TaskCount == 1 ? "1 task inside" : $"{item.TaskCount} tasks inside")
+                                    <partial name="_FolderIcon" model="16" />
                                 }
                                 else {
-                                    @:in
-                                    <a asp-controller="Project" asp-action="Detail" asp-route-projectId="@item.ProjectId"
-                                      >@item.ProjectName</a>
+                                    <partial name="_TaskIcon" model="16" />
                                 }
+                            </span>
+
+                            <div class="cell-main">
+                                <div class="cell-title truncate">@item.Name</div>
+                                <div class="muted small truncate">
+                                    @if (item.IsProject) {
+                                        <span class="trash-type text-blue">Project</span>
+                                        @:· @(item.TaskCount switch { 0 => "No tasks inside", 1 => "1 task inside", _ => $"{item.TaskCount} tasks inside" })
+                                    }
+                                    else {
+                                        <span class="trash-type text-purple">Task</span>
+                                        @:· in
+                                        <a asp-controller="Project" asp-action="Detail" asp-route-projectId="@item.ProjectId"
+                                          >@item.ProjectName</a>
+                                    }
+                                </div>
                             </div>
                         </div>
 
-                        <span class="muted small">@item.DeletedAtUtc?.ToDateTimeDisplay()</span>
+                        @* Relative time first ("2 hours ago"), the exact date and time under it.
+                           <time datetime> gives the browser and screen readers the machine-readable date. *@
+                        <div class="cell-main">
+                            @if (item.DeletedAtUtc is { } deletedAt) {
+                                <time datetime="@deletedAt.ToString("o")">@deletedAt.ToRelativeDisplay(utcNow)</time>
+                                <div class="muted small">@deletedAt.ToDateTimeDisplay()</div>
+                            }
+                        </div>
 
+                        @* Restore leads (outlined green); Delete forever is a quiet text button, and it still
+                           asks first (data-confirm-purge). aria-label names the item, because every row's
+                           buttons have the same visible text. The form tag helper adds the anti-forgery token. *@
                         <div class="row end">
-                            @* The form tag helper adds the anti-forgery token to both forms. *@
                             <form method="post" asp-controller="@controller" asp-action="Restore"
                                   asp-all-route-data="routeValues">
-                                <button type="submit" class="btn btn-outline-success">↶ Restore</button>
+                                <button type="submit" class="btn btn-outline-success" aria-label="Restore @item.Name">
+                                    <partial name="_RestoreIcon" model="15" />
+                                    Restore
+                                </button>
                             </form>
                             <form method="post" asp-controller="@controller" asp-action="Purge"
                                   asp-all-route-data="routeValues"
                                   data-confirm-purge="@item.Name"
                                   data-trash-detail="@(item.DeletedAtUtc is { } d ? $"Deleted {d.ToShortDisplay()}" : "")">
-                                <button type="submit" class="btn btn-outline-danger">Delete forever</button>
+                                <button type="submit" class="btn btn-text text-rose" aria-label="Delete forever: @item.Name">
+                                    <partial name="_TrashIcon" model="15" />
+                                    Delete forever
+                                </button>
                             </form>
                         </div>
                     </div>
                 }
             </div>
         </div>
+
+        @* Inside the card, so it hides along with the table when the filters match nothing. *@
+        <p class="muted small trash-note">
+            Restoring a project brings back the tasks inside it too. Items stay here until you delete them.
+        </p>
     </div>
 
-    @* Shown by site.js when the type pills and search hide every row. *@
+    @* Shown by site.js when the type tabs and search hide every row. *@
     var noResults = new NoResultsViewModel
     {
         Id = "trash-no-results",
