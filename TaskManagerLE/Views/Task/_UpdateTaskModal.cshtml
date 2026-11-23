@@ -4,20 +4,35 @@
         class="modal"
         aria-labelledby="update-task-title-@Model.Id">
     <div class="modal-header">
-        <h2 id="update-task-title-@Model.Id">Edit task</h2>
+        <div class="modal-title">
+            <h2 id="update-task-title-@Model.Id">Edit task</h2>
+            @* Passed in through ViewData (not the model) because the model is the form that gets posted back.
+               Only Project/Detail passes CreatedAtUtc, so on the Tasks page the line is just the project. *@
+            <p class="modal-subtitle">
+                In <strong>@ViewData["ProjectName"]</strong>
+                @if (ViewData["CreatedAtUtc"] is DateTime createdAtUtc) {
+                    @:· Created @createdAtUtc.ToLongDisplay()
+                }
+            </p>
+        </div>
         <partial name="_ModalCloseButton" />
     </div>
 
-    @* data-fetch-form: sent with fetch, see submitModalForm in site.js. *@
+    @* data-fetch-form: sent with fetch, see submitModalForm in site.js. data-track-changes: shows
+       "Unsaved changes" once a field is edited. The data-char-count, data-dot and data-due-hint helpers
+       are explained at setUpModalFieldHelpers in site.js. *@
     <form asp-controller="Task" asp-action="Update" method="post" data-check-required novalidate
-          data-fetch-form data-not-saved="The task wasn't saved.">
+          data-fetch-form data-track-changes data-not-saved="The task wasn't saved.">
         @* No hidden ProjectId: the Project <select> below sends it. Two fields with the same name would
            send two values, and model binding would keep the first (the old project). *@
         <input asp-for="Id" type="hidden" />
 
         <div class="modal-body">
             <div class="field">
-                <label asp-for="Name"></label>
+                <div class="row between">
+                    <label asp-for="Name"></label>
+                    <span class="field-hint" data-char-count="Name">@(Model.Name?.Length ?? 0) / @ItemConstraints.NameMaxLength</span>
+                </div>
                 <input asp-for="Name" class="input"
                        maxlength="@ItemConstraints.NameMaxLength"
                        autocomplete="off" />
@@ -27,7 +42,10 @@
             <div class="field">
                 <div class="row between">
                     <label asp-for="Description"></label>
-                    <span class="field-hint">Optional</span>
+                    <span class="field-hint">
+                        Optional ·
+                        <span data-char-count="Description">@(Model.Description?.Length ?? 0) / @ItemConstraints.DescriptionMaxLength</span>
+                    </span>
                 </div>
                 <textarea asp-for="Description" class="input"
                           maxlength="@ItemConstraints.DescriptionMaxLength"></textarea>
@@ -49,9 +67,12 @@
 
                 <div class="field">
                     <label asp-for="Status"></label>
-                    <select asp-for="Status"
-                            asp-items="Html.GetEnumSelectList<TaskStatus>()"
-                            class="input"></select>
+                    @* data-dot-value is the enum's number, the same value the <option>s use. *@
+                    <div class="select-dot" data-dot="task-status" data-dot-value="@((int)Model.Status)">
+                        <select asp-for="Status"
+                                asp-items="Html.GetEnumSelectList<TaskStatus>()"
+                                class="input"></select>
+                    </div>
                     <span asp-validation-for="Status" class="field-error"></span>
                 </div>
             </div>
@@ -59,43 +80,46 @@
             <div class="field-grid">
                 <div class="field">
                     <label asp-for="Priority"></label>
-                    <select asp-for="Priority"
-                            asp-items="Html.GetEnumSelectList<TaskPriority>()"
-                            class="input"></select>
+                    <div class="select-dot" data-dot="priority" data-dot-value="@((int)Model.Priority)">
+                        <select asp-for="Priority"
+                                asp-items="Html.GetEnumSelectList<TaskPriority>()"
+                                class="input"></select>
+                    </div>
                     <span asp-validation-for="Priority" class="field-error"></span>
                 </div>
 
                 <div class="field">
-                    <label asp-for="DueDate"></label>
+                    <div class="row between">
+                        <label asp-for="DueDate"></label>
+                        <span class="field-hint" data-due-hint="DueDate"></span>
+                    </div>
                     <input asp-for="DueDate" type="date" class="input" />
                     <span asp-validation-for="DueDate" class="field-error"></span>
                 </div>
             </div>
-
-            @* Passed in through ViewData (not the model) because the model is the form that gets posted back. *@
-            @if (ViewData["CreatedAtUtc"] is DateTime createdAtUtc) {
-                <p class="modal-note">
-                    Created @createdAtUtc.ToLongDisplay()
-                </p>
-            }
         </div>
 
         <div class="modal-footer">
             @* form="..." ties this button to the delete form below. HTML doesn't allow a form inside
                another form, so the delete form can't sit here in the footer. *@
-            <button type="submit" class="btn btn-outline-danger"
+            <button type="submit" class="btn btn-text modal-trash"
                     form="delete-task-form-@Model.Id">
-                Delete task
+                <partial name="_TrashIcon" model="16" />
+                Move to Trash
             </button>
 
             <span class="sp"></span>
 
+            @* Empty (and hidden by CSS) until a field changes; site.js fills in the text. role="status" makes
+               screen readers announce it, which works best when the element is already on the page.
+               Ctrl+Enter also saves (site.js). *@
+            <span class="unsaved-note" role="status" data-unsaved-note></span>
             <button type="button" class="btn" data-close-modal>Cancel</button>
-            <button type="submit" class="btn btn-primary">Save changes</button>
+            <button type="submit" class="btn btn-primary">Save</button>
         </div>
     </form>
 
-    @* Outside the edit form on purpose (see the Delete task button). *@
+    @* Outside the edit form on purpose (see the Move to Trash button). *@
     <form id="delete-task-form-@Model.Id"
           asp-controller="Task"
           asp-action="Delete"

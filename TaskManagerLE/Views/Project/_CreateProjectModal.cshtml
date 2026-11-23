@@ -10,13 +10,17 @@
     </div>
 
     @* data-fetch-form: sent with fetch, see submitModalForm in site.js. data-create-form: its due date
-       gets the browser's today. *@
+       gets the browser's today. The data-char-count, data-dot and data-due-hint helpers are explained
+       at setUpModalFieldHelpers in site.js. *@
     <form id="create-project-form" asp-controller="Project" asp-action="Create" method="post" data-check-required novalidate
           data-fetch-form data-create-form data-not-saved="The project wasn't created.">
 
         <div class="modal-body">
             <div class="field">
-                <label asp-for="Name"></label>
+                <div class="row between">
+                    <label asp-for="Name"></label>
+                    <span class="field-hint" data-char-count="Name">0 / @ItemConstraints.NameMaxLength</span>
+                </div>
                 <input asp-for="Name" class="input"
                        placeholder="e.g. Website Redesign"
                        maxlength="@ItemConstraints.NameMaxLength"
@@ -27,7 +31,10 @@
             <div class="field">
                 <div class="row between">
                     <label asp-for="Description"></label>
-                    <span class="field-hint">Optional</span>
+                    <span class="field-hint">
+                        Optional ·
+                        <span data-char-count="Description">0 / @ItemConstraints.DescriptionMaxLength</span>
+                    </span>
                 </div>
                 <textarea asp-for="Description" class="input"
                           placeholder="What is this project about?"
@@ -38,14 +45,20 @@
             <div class="field-grid">
                 <div class="field">
                     <label asp-for="Status"></label>
-                    <select asp-for="Status"
-                            asp-items="Html.GetEnumSelectList<ProjectStatus>()"
-                            class="input"></select>
+                    @* data-dot-value is the enum's number, the same value the <option>s use. *@
+                    <div class="select-dot" data-dot="project-status" data-dot-value="@((int)Model.Status)">
+                        <select asp-for="Status"
+                                asp-items="Html.GetEnumSelectList<ProjectStatus>()"
+                                class="input"></select>
+                    </div>
                     <span asp-validation-for="Status" class="field-error"></span>
                 </div>
 
                 <div class="field">
-                    <label asp-for="DueDate"></label>
+                    <div class="row between">
+                        <label asp-for="DueDate"></label>
+                        <span class="field-hint" data-due-hint="DueDate"></span>
+                    </div>
                     <input asp-for="DueDate" type="date" class="input" />
                     <span asp-validation-for="DueDate" class="field-error"></span>
                 </div>
@@ -53,6 +66,9 @@
         </div>
 
         <div class="modal-footer">
+            @* The shortcut itself is in setUpModalForms (site.js). *@
+            <span class="modal-shortcut"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> to create</span>
+
             <span class="sp"></span>
             <button type="button" class="btn" data-close-modal>Cancel</button>
             <button type="submit" class="btn btn-primary">Create project</button>

@@ -106,6 +106,16 @@ function setUpModalForms() {
             event.preventDefault();
             submitModalForm(event.currentTarget);
         });
+
+        // Ctrl+Enter (Cmd+Enter on a Mac) sends the form from any field. Plain Enter already does that in
+        // a text input, but not in the Description box, where it adds a new line.
+        // requestSubmit() acts like clicking the submit button, so the required-field check
+        // (setUpRequiredFieldChecks) and the fetch above still run. form.submit() would skip both.
+        form.addEventListener("keydown", event => {
+            if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
+            event.preventDefault();
+            form.requestSubmit();
+        });
     });
 
     // The server pre-fills its own "today" as a fallback (the pages that render the create
@@ -119,6 +129,84 @@ function setUpModalForms() {
         // defaultValue (not just value) so form.reset() on modal close keeps the browser's date.
         input.defaultValue = today;
         input.value = today;
+    });
+}
+
+// Small helpers inside the modal forms (<form data-fetch-form>):
+//   <span data-char-count="Name">           "23 / 70" for the field with that name; its maxlength is the limit
+//   <div class="select-dot" data-dot-value>  wraps a <select>; the value picks the dot colour (see site.css)
+//   <span data-due-hint="DueDate">          "Today", "Tomorrow", "in 5 days" or "3 days ago"
+// Each one updates while the user edits, and again after form.reset(): closing a modal resets its form
+// (setUpRequiredFieldChecks), which changes the values without firing any input or change events.
+function setUpModalFieldHelpers() {
+    document.querySelectorAll("form[data-fetch-form]").forEach(form => {
+        const updaters = [];
+
+        form.querySelectorAll("[data-char-count]").forEach(counter => {
+            const field = form.elements.namedItem(counter.dataset.charCount);
+            if (!field) return;
+
+            const update = () => {
+                const length = field.value.length;
+                counter.textContent = `${length} / ${field.maxLength}`;
+                // Amber for the last 10%, so hitting the limit isn't a surprise.
+                counter.classList.toggle("is-near-limit", length >= field.maxLength * 0.9);
+            };
+            field.addEventListener("input", update);
+            updaters.push(update);
+        });
+
+        form.querySelectorAll(".select-dot").forEach(wrapper => {
+            const select = wrapper.querySelector("select");
+            const update = () => { wrapper.dataset.dotValue = select.value; };
+            select.addEventListener("change", update);
+            updaters.push(update);
+        });
+
+        form.querySelectorAll("[data-due-hint]").forEach(hint => {
+            const input = form.elements.namedItem(hint.dataset.dueHint);
+            if (!input) return;
+
+            const update = () => { hint.textContent = describeDueDate(input.value); };
+            input.addEventListener("input", update);
+            updaters.push(update);
+        });
+
+        // The "reset" event fires just BEFORE the fields go back to their defaults, so wait one tick.
+        form.addEventListener("reset", () => setTimeout(() => updaters.forEach(update => update()), 0));
+        // Once now: the server can't know the browser's today, so the due hints start empty.
+        updaters.forEach(update => update());
+    });
+}
+
+// "2026-11-28" (a date input's value) as a distance from the browser's today: "in 5 days".
+// Built from local date parts, like "today" in setUpModalForms: new Date("2026-11-28") would read it as UTC.
+function describeDueDate(value) {
+    if (!value) return "";
+
+    const [year, month, day] = value.split("-").map(Number);
+    const due = new Date(year, month - 1, day);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    // Math.round, not a plain division: across a daylight-saving change a "day" is 23 or 25 hours.
+    const days = Math.round((due - today) / 86_400_000);
+
+    if (days === 0) return "Today";
+    if (days === 1) return "Tomorrow";
+    if (days === -1) return "Yesterday";
+    return days > 0 ? `in ${days} days` : `${-days} days ago`;
+}
+
+// "Unsaved changes" in the footer of a <form data-track-changes> (the edit modals): shown as soon as a
+// field is edited, cleared when the modal closes (its form is reset). A successful save reloads the page.
+// "input" also fires for <select> and date fields, so one listener on the form covers every field.
+function setUpUnsavedNotes() {
+    document.querySelectorAll("form[data-track-changes]").forEach(form => {
+        const note = form.querySelector("[data-unsaved-note]");
+        if (!note) return;
+
+        form.addEventListener("input", () => { note.textContent = "Unsaved changes"; });
+        form.addEventListener("reset", () => { note.textContent = ""; });
     });
 }
 
@@ -634,6 +722,8 @@ function setUpAddTaskButtons() {
     document.querySelectorAll("[data-add-task-status]").forEach(button => {
         button.addEventListener("click", () => {
             statusSelect.value = button.dataset.addTaskStatus;
+            // Setting .value in code fires no event, so send "change" for the status dot (setUpModalFieldHelpers).
+            statusSelect.dispatchEvent(new Event("change"));
             modal.showModal();
         });
     });
@@ -1099,6 +1189,8 @@ function setUpTaskFilters() {
 setUpThemeToggle();
 setUpProjectViewToggle();
 setUpModalForms();
+setUpModalFieldHelpers(); // after setUpModalForms, so the due hints see the browser's today
+setUpUnsavedNotes();
 showServerToasts();
 setUpClickOutsideToClose();
 setUpRowMenus();

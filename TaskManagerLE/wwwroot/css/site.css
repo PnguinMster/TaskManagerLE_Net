@@ -1789,35 +1789,148 @@ dialog.modal::backdrop {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 12px 12px 24px;
+    gap: 12px;
+    padding: 8px 8px 8px 20px;
     border-bottom: 1px solid var(--divider);
 }
 
 .modal-header h2 {
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 700;
+    line-height: 1.3;
+}
+
+/* Title plus a muted line under it in the edit modals ("In <project> · Created ...", "Created ... by ..."). */
+.modal-title {
+    min-width: 0;
+}
+
+.modal-subtitle {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.modal-subtitle strong {
+    font-weight: 500;
 }
 
 .modal-body {
     display: flex;
     flex-direction: column;
-    gap: 18px;
-    padding: 24px;
+    gap: 14px;
+    padding: 20px;
 }
 
-/* Small muted line in a modal, e.g. "Created ... by ..." in the edit modals. */
-.modal-note {
-    color: var(--muted);
-    font-size: 13px;
+/* Three lines to start; the user can still drag it taller. */
+.modal-body textarea.input {
+    min-height: 72px;
+    padding: 10px 14px;
 }
 
 .modal-footer {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 16px 24px;
+    gap: 8px;
+    padding: 12px 20px;
     border-top: 1px solid var(--divider);
 }
+
+/* "Ctrl + Enter to create" in the create modals' footer. */
+.modal-shortcut {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.modal-shortcut kbd {
+    padding: 2px 6px;
+    border: 1px solid var(--divider);
+    border-radius: 6px;
+    background: var(--pill);
+    color: var(--text);
+    font: 600 11px var(--font);
+}
+
+/* Move to Trash in the edit modals: a quiet text button, so it doesn't compete with Save.
+   The negative margin lines the icon up with the fields while keeping the full 44px hit area. */
+.modal-trash {
+    margin-left: -12px;
+    color: var(--rt);
+}
+
+.modal-trash:hover {
+    background: color-mix(in srgb, var(--rt) 12%, transparent);
+}
+
+/* "Unsaved changes" in the edit modals. Empty until site.js fills it in (setUpUnsavedNotes). */
+.unsaved-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.unsaved-note:empty {
+    display: none;
+}
+
+.unsaved-note::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 99px;
+    background: var(--at);
+}
+
+/* Character counter ("23 / 70") turns amber close to the limit (site.js adds the class). */
+.field-hint .is-near-limit,
+.field-hint.is-near-limit {
+    color: var(--at);
+}
+
+/* A <select> with a coloured dot for the chosen value (Status, and Priority for tasks, in the modals).
+   data-dot says which colours to use; data-dot-value is the chosen option's value, which site.js keeps
+   up to date (setUpModalFieldHelpers). The colours match the board lanes and the status/priority badges. */
+.select-dot {
+    position: relative;
+    --dot: var(--muted);
+}
+
+.select-dot::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    width: 8px;
+    height: 8px;
+    margin-top: -4px;
+    border-radius: 99px;
+    background: var(--dot);
+    pointer-events: none; /* clicks go through to the select */
+}
+
+.select-dot > .input {
+    padding-left: 32px;
+}
+
+/* TaskStatus: ToDo = 0 and Cancelled = 4 keep the muted default. */
+.select-dot[data-dot="task-status"][data-dot-value="1"] { --dot: var(--blue); }
+.select-dot[data-dot="task-status"][data-dot-value="2"] { --dot: var(--pt); }
+.select-dot[data-dot="task-status"][data-dot-value="3"] { --dot: var(--green); }
+
+/* TaskPriority: same colours as _PriorityBadge. */
+.select-dot[data-dot="priority"][data-dot-value="0"] { --dot: var(--bt); }
+.select-dot[data-dot="priority"][data-dot-value="1"] { --dot: var(--at); }
+.select-dot[data-dot="priority"][data-dot-value="2"],
+.select-dot[data-dot="priority"][data-dot-value="3"] { --dot: var(--rt); }
+
+/* ProjectStatus: same colours as its badges (ProjectStatusExtensions.GetStyle). The numbers are the
+   stored enum values, which aren't in display order: Archived = 1 keeps the muted default. */
+.select-dot[data-dot="project-status"][data-dot-value="0"] { --dot: var(--pt); } /* Planning */
+.select-dot[data-dot="project-status"][data-dot-value="2"] { --dot: var(--bt); } /* In Progress */
+.select-dot[data-dot="project-status"][data-dot-value="3"] { --dot: var(--at); } /* On Hold */
+.select-dot[data-dot="project-status"][data-dot-value="4"] { --dot: var(--gt); } /* Completed */
+.select-dot[data-dot="project-status"][data-dot-value="5"] { --dot: var(--rt); } /* Cancelled */
 
 .confirm {
     display: flex;
