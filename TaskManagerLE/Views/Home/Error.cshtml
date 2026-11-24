@@ -1,7 +1,7 @@
 @{
     ViewData["Title"] = "Something went wrong";
     var reference = ViewData["Reference"] as string;
-    var failedPath = ViewData["FailedPath"] as string;
+    var failedUrl = ViewData["FailedUrl"] as string;
     var failedOnPost = ViewData["FailedOnPost"] as bool? ?? false;
 }
 
@@ -55,7 +55,7 @@
         }
         else {
             @* A link (GET) rather than a reload, so nothing is ever resubmitted. *@
-            <a href="@(string.IsNullOrEmpty(failedPath) ? Url.Action("Index", "Home") : failedPath)"
+            <a href="@(string.IsNullOrEmpty(failedUrl) ? Url.Action("Index", "Home") : failedUrl)"
                class="btn btn-primary btn-lg">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

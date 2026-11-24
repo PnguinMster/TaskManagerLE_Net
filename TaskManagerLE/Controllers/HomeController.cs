@@ -52,8 +52,12 @@ public class HomeController(DashboardService dashboardService, UserManager<Appli
         // The trace id also appears in the logs, so a user can quote it and you can find the exception.
         ViewData["Reference"] = Activity.Current?.TraceId.ToString() ?? HttpContext.TraceIdentifier;
 
-        // The page that threw, so "Try again" can go back to it.
-        ViewData["FailedPath"] = HttpContext.Features.Get<IExceptionHandlerPathFeature>()?.Path;
+        // The page that threw, so "Try again" can go back to it. The feature's Path is only the path, but this
+        // app's ids travel in the query string (/Project/Detail?projectId=5), so add that back: without it,
+        // "Try again" would open /Project/Detail with no project and land on the 404 page. The exception
+        // handler only swaps Request.Path for /Home/Error, so Request.QueryString is still the failed request's.
+        string? failedPath = HttpContext.Features.Get<IExceptionHandlerPathFeature>()?.Path;
+        ViewData["FailedUrl"] = failedPath is null ? null : $"{failedPath}{Request.QueryString}";
 
         // The exception handler re-runs with the original method, so POST here means a form submit failed.
         ViewData["FailedOnPost"] = HttpMethods.IsPost(Request.Method);
