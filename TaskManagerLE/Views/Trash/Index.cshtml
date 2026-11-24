@@ -118,23 +118,37 @@
     </form>
 </dialog>
 
-@* "Delete forever" confirmation for a single item. site.js opens it for any form with a
-   data-confirm-purge attribute (name) and data-trash-detail (the "Deleted ..." text). *@
+@* "Delete forever" confirmations for a single item, one per type so the wording and icon fit (like the two
+   Move to Trash dialogs in _Layout). site.js opens them for a form with data-confirm-purge-project or
+   data-confirm-purge-task (the item's name) and data-trash-detail (the "Deleted ..." text). *@
 @{
     // Built here, not inside model="...", because the double quotes would end the attribute.
-    var purgeDialog = new ConfirmDialogViewModel
+    var purgeProjectDialog = new ConfirmDialogViewModel
     {
-        IdPrefix = "confirm-purge",
-        Title = "Delete forever?",
-        Message = "It's removed for good, along with anything inside it.",
+        IdPrefix = "confirm-purge-project",
+        Title = "Delete project forever?",
+        // Purging a project removes every task it holds, including ones trashed on their own before it.
+        Message = "The project and all of its tasks are removed for good.",
         Note = "This can't be undone.",
         ConfirmLabel = "Delete forever",
         ConfirmButtonClass = "btn-danger",
         SummaryIconPartial = "_FolderIcon",
         IsPermanent = true
     };
+    var purgeTaskDialog = new ConfirmDialogViewModel
+    {
+        IdPrefix = "confirm-purge-task",
+        Title = "Delete task forever?",
+        Message = "The task is removed for good.",
+        Note = "This can't be undone.",
+        ConfirmLabel = "Delete forever",
+        ConfirmButtonClass = "btn-danger",
+        SummaryIconPartial = "_TaskIcon",
+        IsPermanent = true
+    };
 }
-<partial name="_ConfirmDialog" model="purgeDialog" />
+<partial name="_ConfirmDialog" model="purgeProjectDialog" />
+<partial name="_ConfirmDialog" model="purgeTaskDialog" />
 
 @{
     // Restore and Delete forever send the user back to the Trash page itself. Other forms use
@@ -287,8 +301,10 @@ else {
                         </div>
 
                         @* Restore leads (outlined green); Delete forever is a quiet text button, and it still
-                           asks first (data-confirm-purge). aria-label names the item, because every row's
-                           buttons have the same visible text. The form tag helper adds the anti-forgery token. *@
+                           asks first (data-confirm-purge-project / -task: Razor leaves out an attribute whose
+                           value is null, so each form gets only the one for its type). aria-label names the item,
+                           because every row's buttons have the same visible text. The form tag helper adds the
+                           anti-forgery token. *@
                         <div class="row end">
                             <form method="post" asp-controller="@controller" asp-action="Restore"
                                   asp-all-route-data="routeValues">
@@ -299,7 +315,8 @@ else {
                             </form>
                             <form method="post" asp-controller="@controller" asp-action="Purge"
                                   asp-all-route-data="routeValues"
-                                  data-confirm-purge="@item.Name"
+                                  data-confirm-purge-project="@(item.IsProject ? item.Name : null)"
+                                  data-confirm-purge-task="@(item.IsProject ? null : item.Name)"
                                   data-trash-detail="@(item.DeletedAtUtc is { } d ? $"Deleted {d.ToShortDisplay()}" : "")">
                                 <button type="submit" class="btn btn-text text-rose" aria-label="Delete forever: @item.Name">
                                     <partial name="_TrashIcon" model="15" />

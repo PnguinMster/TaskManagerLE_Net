@@ -381,7 +381,8 @@ function setUpTrashFilters() {
 // Styled confirmations (_ConfirmDialog), instead of submitting a form right away:
 //   <form data-confirm-trash="Project name">       the "Move project to Trash?" dialog from _Layout
 //   <form data-confirm-task-trash="Task name">     the "Move task to Trash?" dialog from _Layout
-//   <form data-confirm-purge="Item name">          the "Delete forever?" dialog on the Trash page
+//   <form data-confirm-purge-project="Name">       the "Delete project forever?" dialog on the Trash page
+//   <form data-confirm-purge-task="Name">          the "Delete task forever?" dialog on the Trash page
 // The attribute's value fills every [data-confirm-name] in the dialog. Any of these forms can add
 // data-trash-detail="..." for the grey text in the summary row.
 //
@@ -1461,4 +1462,5 @@ setUpTrashFilters();
 setUpEmptyTrashDialog();
 setUpConfirmDialog("confirm-trash", "data-confirm-trash");
 setUpConfirmDialog("confirm-task-trash", "data-confirm-task-trash");
-setUpConfirmDialog("confirm-purge", "data-confirm-purge");
+setUpConfirmDialog("confirm-purge-project", "data-confirm-purge-project");
+setUpConfirmDialog("confirm-purge-task", "data-confirm-purge-task");
