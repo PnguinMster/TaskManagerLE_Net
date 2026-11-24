@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
@@ -20,6 +21,9 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>
 
     public TestAppFactory() => _connection.Open();
 
+    // Every email the app sends during this class's tests. Use Emails.SentTo(address) to find them.
+    public FakeEmailSender Emails { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         // Program.cs sees "Testing" and calls EnsureCreatedAsync instead of MigrateAsync.
@@ -32,6 +36,11 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>
             // Removing only DbContextOptions would leave it in place and register two providers.
             services.RemoveAll<IDbContextOptionsConfiguration<ApplicationDbContext>>();
             services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(_connection));
+
+            // Swap the console-logging sender (Program.cs) for one the tests can read. RemoveAll first, so no
+            // other IEmailSender registration is left behind. Singleton: the same instance as Emails above.
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(Emails);
 
             // Read the user from TestAuthHandler instead of the Identity cookie. Only the "authenticate"
             // default changes: challenges still go to the cookie scheme, which redirects to /Account/Login.
