@@ -717,6 +717,92 @@ function setUpRequiredFieldChecks() {
     }
 }
 
+// The same rules as options.Password in Program.cs: keep the two in step. Identity checks with
+// char.IsUpper / IsLower / IsDigit, which accept any language's letters and digits, so these use the
+// matching Unicode classes (\p{Lu} etc.) rather than [A-Z].
+const PASSWORD_RULES = {
+    length: value => value.length >= 8,
+    upper: value => /\p{Lu}/u.test(value),
+    lower: value => /\p{Ll}/u.test(value),
+    digit: value => /\p{Nd}/u.test(value)
+};
+
+// Password boxes on the account pages. Each attribute's value is the password input's id:
+//   <button data-password-toggle="Password">       show/hide button (_PasswordToggle)
+//   <p data-caps-warning-for="Password" hidden>    "Caps Lock is on" while typing in that box (Login)
+//   <div data-password-rules-for="Password">       the rules checklist (_PasswordRules), ticked off while typing
+//   <div data-password-match="Password" data-password-confirm="ConfirmPassword">
+//                                                  holds the [data-match-ok] / [data-match-not-yet] notes
+// The server still checks everything; these only give feedback sooner.
+function setUpPasswordFields() {
+    document.querySelectorAll("[data-password-toggle]").forEach(button => {
+        const input = document.getElementById(button.dataset.passwordToggle);
+        if (!input) return;
+
+        // Hidden in the markup, so the button never shows on a page where this script didn't run.
+        button.hidden = false;
+        button.addEventListener("click", () => {
+            const show = input.type === "password";
+            input.type = show ? "text" : "password";
+            button.setAttribute("aria-pressed", String(show));
+        });
+
+        // Back to dots before sending, so password managers still see a password box when they offer to save it.
+        input.form?.addEventListener("submit", () => {
+            input.type = "password";
+            button.setAttribute("aria-pressed", "false");
+        });
+    });
+
+    document.querySelectorAll("[data-caps-warning-for]").forEach(warning => {
+        const input = document.getElementById(warning.dataset.capsWarningFor);
+        if (!input) return;
+
+        // getModifierState is only on key events, so check on every key in the box. keyup as well as
+        // keydown, because pressing Caps Lock itself changes the answer.
+        const update = event => { warning.hidden = !event.getModifierState?.("CapsLock"); };
+        input.addEventListener("keydown", update);
+        input.addEventListener("keyup", update);
+        input.addEventListener("blur", () => { warning.hidden = true; });
+    });
+
+    document.querySelectorAll("[data-password-rules-for]").forEach(list => {
+        const input = document.getElementById(list.dataset.passwordRulesFor);
+        if (!input) return;
+
+        const update = () => {
+            list.querySelectorAll("[data-password-rule]").forEach(item => {
+                const met = PASSWORD_RULES[item.dataset.passwordRule]?.(input.value) ?? false;
+                item.classList.toggle("is-met", met);
+                // Screen readers can't see the colour or icon change, so say it in (hidden) words.
+                item.querySelector("[data-rule-state]").textContent = met ? " (done)" : " (not yet)";
+            });
+        };
+        input.addEventListener("input", update);
+        update(); // the browser may have kept what was typed (e.g. after Back)
+    });
+
+    document.querySelectorAll("[data-password-match]").forEach(note => {
+        const password = document.getElementById(note.dataset.passwordMatch);
+        const confirm = document.getElementById(note.dataset.passwordConfirm);
+        const ok = note.querySelector("[data-match-ok]");
+        const notYet = note.querySelector("[data-match-not-yet]");
+        if (!password || !confirm || !ok || !notYet) return;
+
+        // Nothing until the user types in the confirm box; a neutral "not yet" (not a red error) while
+        // the two differ, since they are usually just halfway through typing.
+        const update = () => {
+            const typed = confirm.value !== "";
+            const same = confirm.value === password.value;
+            ok.hidden = !(typed && same);
+            notYet.hidden = !(typed && !same);
+        };
+        password.addEventListener("input", update);
+        confirm.addEventListener("input", update);
+        update();
+    });
+}
+
 // Opening and closing modals, with data attributes instead of inline onclick:
 //   <button data-open-modal="create-task-modal">  opens the <dialog> with that id
 //   <button data-close-modal>                      closes the <dialog> it sits in (Cancel and the X, see _ModalCloseButton)
@@ -1284,6 +1370,7 @@ showServerToasts();
 setUpClickOutsideToClose();
 setUpRowMenus();
 setUpRequiredFieldChecks();
+setUpPasswordFields();
 setUpModalButtons();
 setUpSubmitOnChange();
 setUpHistoryBack();

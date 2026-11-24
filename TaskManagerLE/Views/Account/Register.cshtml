@@ -1,12 +1,14 @@
 @model RegisterViewModel
 @{
     ViewData["Title"] = "Create an account";
+    var passwordId = Html.IdFor(m => m.Password);
+    var confirmId = Html.IdFor(m => m.ConfirmPassword);
 }
 
 <div class="card auth-card">
     <div class="stack">
         <h1>Create an account</h1>
-        <p class="muted">Sign up for your TaskManagerLE account.</p>
+        <p class="muted">Start organizing your projects and tasks in TaskManagerLE.</p>
     </div>
 
     <form asp-controller="Account" asp-action="Register" method="post" data-check-required novalidate>
@@ -15,32 +17,53 @@
         <div class="field">
             <label asp-for="UserName"></label>
             <input asp-for="UserName" class="input" autocomplete="username"
-                   placeholder="Choose a username" />
+                   autocapitalize="none" spellcheck="false" placeholder="Choose a username" />
             <span asp-validation-for="UserName" class="field-error"></span>
         </div>
 
         <div class="field">
             <label asp-for="Email"></label>
             <input asp-for="Email" class="input" autocomplete="email"
-                   placeholder="email@example.com" />
+                   autocapitalize="none" spellcheck="false" placeholder="you@example.com" />
             <span asp-validation-for="Email" class="field-error"></span>
         </div>
 
         <div class="field">
             <label asp-for="Password"></label>
-            <input asp-for="Password" class="input" autocomplete="new-password"
-                   placeholder="Create a password" />
+            <div class="password-field">
+                <input asp-for="Password" class="input" autocomplete="new-password"
+                       placeholder="Create a password" aria-describedby="@(passwordId)-rules" />
+                <partial name="_PasswordToggle" model="passwordId" />
+            </div>
             <span asp-validation-for="Password" class="field-error"></span>
-            <small class="muted">
-                At least 8 characters, with an uppercase letter, a lowercase letter and a number.
-            </small>
+            <partial name="_PasswordRules" model="passwordId" />
         </div>
 
         <div class="field">
             <label asp-for="ConfirmPassword"></label>
-            <input asp-for="ConfirmPassword" class="input" autocomplete="new-password"
-                   placeholder="Enter your password again" />
+            <div class="password-field">
+                <input asp-for="ConfirmPassword" class="input" autocomplete="new-password"
+                       placeholder="Enter your password again" />
+                <partial name="_PasswordToggle" model="confirmId" />
+            </div>
             <span asp-validation-for="ConfirmPassword" class="field-error"></span>
+            <div data-password-match="@passwordId" data-password-confirm="@confirmId" aria-live="polite">
+                <p class="field-note is-ok" data-match-ok hidden>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <path d="m8 12 3 3 5-6"></path>
+                    </svg>
+                    Passwords match
+                </p>
+                <p class="field-note" data-match-not-yet hidden>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"></circle>
+                    </svg>
+                    Passwords don’t match yet
+                </p>
+            </div>
         </div>
 
         <button type="submit" class="btn btn-primary btn-lg btn-block">

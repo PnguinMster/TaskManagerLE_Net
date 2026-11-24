@@ -2628,6 +2628,7 @@ dialog.modal::backdrop {
     border: 1px solid var(--divider);
     border-radius: var(--radius-sm);
     background: var(--pill);
+    overflow-wrap: anywhere; /* a long blocked path wraps instead of widening the page */
 }
 
 .auth-card {
@@ -2651,6 +2652,163 @@ dialog.modal::backdrop {
     padding-top: 20px;
     border-top: 1px solid var(--divider);
     color: var(--muted);
+}
+
+/* Small link above an account page's heading ("Back to log in" on Forgot password). */
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    min-height: 32px;
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.back-link:hover {
+    color: var(--text);
+    text-decoration: none;
+}
+
+/* Tinted box inside an account card: the account on Reset password, the tips on Check email,
+   the password rules. Add "row" to lay it out sideways. */
+.info-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--text) 4%, var(--card));
+}
+
+.info-box.row {
+    flex-direction: row;
+}
+
+/* A label over a value in an info box ("Resetting the password for" / the email). */
+.info-box-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.info-box-text strong {
+    font-weight: 600;
+    overflow-wrap: anywhere; /* a long email wraps instead of overflowing the card */
+}
+
+.tip-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.tip-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.tip-list svg {
+    flex: none;
+    margin-top: 2px; /* line the icon up with the first line of text */
+}
+
+/* Password box with the show/hide button inside its right edge (_PasswordToggle). */
+.password-field {
+    position: relative;
+}
+
+.password-field .input {
+    padding-right: 52px; /* keep typed text clear of the button */
+}
+
+.password-toggle {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+}
+
+.password-toggle:hover {
+    color: var(--text);
+}
+
+/* The eye while the password is hidden, the crossed-out eye while it's shown. */
+.password-toggle[aria-pressed="true"] .icon-eye,
+.password-toggle:not([aria-pressed="true"]) .icon-eye-off {
+    display: none;
+}
+
+/* Password rules checklist (_PasswordRules). site.js adds is-met to each rule the password meets.
+   A met rule changes icon as well as colour, so it doesn't rely on colour alone. */
+.password-rules {
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.password-rules-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.password-rules ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 6px 12px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.password-rules li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.password-rules svg {
+    flex: none;
+}
+
+.password-rules li.is-met {
+    color: var(--gt);
+}
+
+.password-rules li:not(.is-met) .icon-met,
+.password-rules li.is-met .icon-unmet {
+    display: none;
+}
+
+/* Live notes under a password box: "Passwords match", "Caps Lock is on" (site.js shows them). */
+.field-note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.field-note.is-ok {
+    color: var(--gt);
+}
+
+.field-note.is-warning {
+    color: var(--at);
 }
 
 .hero {

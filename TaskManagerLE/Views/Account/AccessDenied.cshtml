@@ -1,6 +1,7 @@
 @{
     ViewData["Title"] = "Access denied";
     var blockedPath = ViewData["BlockedPath"] as string;
+    var isSignedIn = User.Identity?.IsAuthenticated == true;
 }
 
 <div class="error-page">
@@ -17,17 +18,26 @@
     <h1>Access denied</h1>
 
     <p class="muted">
-        You do not have permission to view this page. It may belong to another account.
+        You don’t have permission to view this page. It may belong to another account.
     </p>
 
+    @* The visitor's own name from their own login cookie (the navbar shows it too), so it helps them spot
+       being on the wrong account without revealing anything. Never name who owns the blocked page. *@
+    @if (isSignedIn) {
+        <p class="muted small">You’re signed in as <strong>@User.Identity!.Name</strong>.</p>
+    }
+
     @if (!string.IsNullOrEmpty(blockedPath)) {
-        <div class="code-box">@blockedPath</div>
+        <div class="stack tight center">
+            <span class="muted small">Page you tried to open</span>
+            <code class="code-box">@blockedPath</code>
+        </div>
     }
 
     <div class="row wrap error-actions">
         <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-lg">Go to Home</a>
 
-        @if (User.Identity?.IsAuthenticated == true) {
+        @if (isSignedIn) {
             @* Logout is a POST with an anti-forgery token, so this has to be a form, not a link. *@
             <form asp-controller="Account" asp-action="Logout" method="post">
                 <input type="hidden" name="returnUrl" value="@Url.Action("Login", "Account")" />

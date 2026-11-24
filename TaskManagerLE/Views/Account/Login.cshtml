@@ -5,6 +5,7 @@
     // A failed login is a form-level error (key string.Empty, shown by _FormErrors). It's about both
     // fields together, so both get the red border.
     var hasLoginError = ViewData.ModelState[string.Empty]?.Errors.Count > 0;
+    var passwordId = Html.IdFor(m => m.Password);
 }
 
 <div class="card auth-card">
@@ -19,28 +20,41 @@
         <div class="field">
             <label asp-for="UsernameOrEmail"></label>
             <input asp-for="UsernameOrEmail" class="input @(hasLoginError ? "input-validation-error" : "")" autocomplete="username"
-                   placeholder="email@example.com" />
+                   autocapitalize="none" spellcheck="false" placeholder="you@example.com" />
             <span asp-validation-for="UsernameOrEmail" class="field-error"></span>
         </div>
 
         <div class="field">
-            <div class="row between">
-                <label asp-for="Password"></label>
-                <a asp-controller="Account" asp-action="ForgotPassword"
-                   class="link-strong">
-                    Forgot password?
-                </a>
+            <label asp-for="Password"></label>
+            <div class="password-field">
+                <input asp-for="Password" class="input @(hasLoginError ? "input-validation-error" : "")" autocomplete="current-password"
+                       placeholder="Enter your password" />
+                <partial name="_PasswordToggle" model="passwordId" />
             </div>
-            <input asp-for="Password" class="input @(hasLoginError ? "input-validation-error" : "")" autocomplete="current-password"
-                   placeholder="Enter your password" />
             <span asp-validation-for="Password" class="field-error"></span>
+            @* Not linked with aria-describedby: screen readers read a described element even while it's
+               hidden, so they'd always hear the warning. The live region announces it when it appears. *@
+            <div aria-live="polite">
+                <p class="field-note is-warning" data-caps-warning-for="@passwordId" hidden>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 4 4 12h4v6h8v-6h4z"></path>
+                    </svg>
+                    Caps Lock is on
+                </p>
+            </div>
         </div>
 
-        @* Same checkbox row as the Tasks page Filters panel. *@
-        <label class="filter-check">
-            <input asp-for="RememberMe" class="checkbox" />
-            <span>Remember me</span>
-        </label>
+        @* Forgot password sits here, after the password box, so Tab goes username -> password -> on,
+           instead of landing on the link before the password box. *@
+        <div class="row between wrap">
+            @* Same checkbox row as the Tasks page Filters panel. *@
+            <label class="filter-check">
+                <input asp-for="RememberMe" class="checkbox" />
+                <span>Remember me</span>
+            </label>
+            <a asp-controller="Account" asp-action="ForgotPassword" class="link-strong">Forgot password?</a>
+        </div>
 
         <button type="submit" class="btn btn-primary btn-lg btn-block">Log in</button>
     </form>
