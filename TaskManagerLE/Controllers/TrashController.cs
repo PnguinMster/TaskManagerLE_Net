@@ -62,10 +62,14 @@ public class TrashController(TrashService trashService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UndoRestoreAll()
     {
-        // Reading TempData removes the entry, so clicking Undo twice can't run it twice.
+        // Remove the entry explicitly, so clicking Undo twice can't run it twice. Only reading it isn't enough:
+        // this action ends in a redirect, and on a redirect TempData keeps every value that was read.
+        // Removed before the checks, so an entry that fails to deserialize is cleared too.
         // The cookie is encrypted, so the list can't be edited; the service still checks ownership.
-        if (TempData[UndoRestoreAllKey] is not string json
-            || JsonSerializer.Deserialize<RestoreAllResult>(json) is not { } restored)
+        string? json = TempData[UndoRestoreAllKey] as string;
+        TempData.Remove(UndoRestoreAllKey);
+
+        if (json is null || JsonSerializer.Deserialize<RestoreAllResult>(json) is not { } restored)
             return RedirectToAction(nameof(Index));
 
         var (projects, tasks) = await trashService.UndoRestoreAllAsync(restored, User.GetUserId(), User.IsAdmin());
