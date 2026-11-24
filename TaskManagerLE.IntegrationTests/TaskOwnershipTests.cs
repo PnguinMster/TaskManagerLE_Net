@@ -1,4 +1,8 @@
 using System.Net;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using TaskManagerLE.Data;
+using TaskStatus = TaskManagerLE.Models.Enums.TaskStatus;
 
 namespace TaskManagerLE.IntegrationTests;
 
@@ -108,6 +112,92 @@ public class TaskOwnershipTests(TestAppFactory factory) : IClassFixture<TestAppF
         Assert.Equal(bobProjectId, (await factory.FindTaskAsync(bobTaskId)).ProjectId);
     }
 
+    [Fact]
+    public async Task Create_TaskInOtherUsersProject_ReturnsNotFoundAndNoTaskAdded()
+    {
+        // Arrange: a unique name, so the check below can't find a task another test made.
+        string aliceId = await factory.CreateUserAsync("alice");
+        string bobId = await factory.CreateUserAsync("bob");
+        int aliceProjectId = await factory.CreateProjectAsync(aliceId);
+        string taskName = $"Bob's task {Guid.NewGuid():N}";
+        HttpClient bob = factory.CreateClientFor(bobId);
+
+        // Act
+        HttpResponseMessage response = await bob.PostFormAsync("/Task/Create", new()
+        {
+            ["ProjectId"] = aliceProjectId.ToString(),
+            ["Name"] = taskName,
+            ["DueDate"] = "2026-03-01",
+        });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.False(await TaskNamedExistsAsync(taskName));
+    }
+
+    [Fact]
+    public async Task Update_TaskInOtherUsersProject_ReturnsNotFoundAndTaskIsUnchanged()
+    {
+        // Arrange: the same ProjectId as the task already has, so this is an edit in place, not a move.
+        // Only the first ownership check (on the task itself) can stop Bob.
+        string aliceId = await factory.CreateUserAsync("alice");
+        string bobId = await factory.CreateUserAsync("bob");
+        int aliceProjectId = await factory.CreateProjectAsync(aliceId);
+        int aliceTaskId = await factory.CreateTaskAsync(aliceProjectId);
+        HttpClient bob = factory.CreateClientFor(bobId);
+
+        // Act
+        HttpResponseMessage response = await bob.PostFormAsync("/Task/Update",
+            UpdateForm(aliceTaskId, aliceProjectId));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("Test task", (await factory.FindTaskAsync(aliceTaskId)).Name);
+    }
+
+    [Fact]
+    public async Task ToggleCompletion_TaskInOtherUsersProject_ReturnsNotFound()
+    {
+        // Arrange
+        string aliceId = await factory.CreateUserAsync("alice");
+        string bobId = await factory.CreateUserAsync("bob");
+        int aliceProjectId = await factory.CreateProjectAsync(aliceId);
+        int aliceTaskId = await factory.CreateTaskAsync(aliceProjectId);
+        HttpClient bob = factory.CreateClientFor(bobId);
+
+        // Act
+        HttpResponseMessage response = await bob.PostFormAsync("/Task/ToggleCompletion",
+            new() { ["taskId"] = aliceTaskId.ToString() });
+
+        // Assert: still the ToDo a new task starts with, not Done.
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(TaskStatus.ToDo, (await factory.FindTaskAsync(aliceTaskId)).Status);
+    }
+
+    [Fact]
+    public async Task UndoCompletion_TaskInOtherUsersProject_ReturnsNotFound()
+    {
+        // Arrange: Done, so the "only undo if still done" rule would let the change through;
+        // only the ownership check can stop it.
+        string aliceId = await factory.CreateUserAsync("alice");
+        string bobId = await factory.CreateUserAsync("bob");
+        int aliceProjectId = await factory.CreateProjectAsync(aliceId);
+        int aliceTaskId = await factory.CreateTaskAsync(aliceProjectId);
+        await factory.SetTaskStatusAsync(aliceTaskId, TaskStatus.Done);
+        HttpClient bob = factory.CreateClientFor(bobId);
+
+        // Act
+        HttpResponseMessage response = await bob.PostFormAsync("/Task/UndoCompletion", new()
+        {
+            ["taskId"] = aliceTaskId.ToString(),
+            ["previousStatus"] = ((int)TaskStatus.InProgress).ToString(),
+        });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(TaskStatus.Done, (await factory.FindTaskAsync(aliceTaskId)).Status);
+    }
+
     // Restore and Purge load with IgnoreQueryFilters, so the soft-delete filter doesn't protect them:
     // only the ownership check does.
     [Fact]
@@ -215,4 +305,13 @@ public class TaskOwnershipTests(TestAppFactory factory) : IClassFixture<TestAppF
         ["Name"] = "Updated task",
         ["DueDate"] = "2026-03-01",
     };
+
+    // Create returns no id, so look the task up by its unique name. IgnoreQueryFilters also counts
+    // a soft-deleted one, so nothing can hide a task that was added.
+    private async Task<bool> TaskNamedExistsAsync(string name)
+    {
+        using IServiceScope scope = factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.TaskItems.IgnoreQueryFilters().AnyAsync(t => t.Name == name);
+    }
 }

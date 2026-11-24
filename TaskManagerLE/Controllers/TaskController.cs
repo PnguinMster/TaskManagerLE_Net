@@ -137,8 +137,10 @@ public class TaskController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UndoCompletion(int taskId, TaskStatus previousStatus, string? returnUrl)
     {
-        // Model binding accepts any number for an enum, so check it's a real status.
-        if (!Enum.IsDefined(previousStatus))
+        // An undefined number (e.g. 99) fails model binding, which leaves previousStatus at its default
+        // (ToDo) and records the error in ModelState. So check ModelState too: Enum.IsDefined alone
+        // would see ToDo and let the request through.
+        if (!ModelState.IsValid || !Enum.IsDefined(previousStatus))
             return BadRequest();
 
         TaskItem? taskItem = await LoadAuthorizedAsync(taskService.GetTaskWithProjectAsync(taskId), t => t.Project);

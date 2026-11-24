@@ -90,6 +90,17 @@ public static class TestData
         return task.Id;
     }
 
+    // For completion tests: a new task starts as ToDo (the enum's 0 value), so set e.g. InProgress or Done first.
+    public static async Task SetTaskStatusAsync(this TestAppFactory factory, int taskId, Models.Enums.TaskStatus status)
+    {
+        using IServiceScope scope = factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        TaskItem task = await context.TaskItems.SingleAsync(t => t.Id == taskId);
+        task.Status = status;
+        await context.SaveChangesAsync();
+    }
+
     // Puts items in the trash through the real services, so the data matches what the app creates
     // (e.g. a project's tasks share its deletion time, which Restore relies on).
     public static async Task SoftDeleteTaskAsync(this TestAppFactory factory, int taskId, string deletedByUserId)
