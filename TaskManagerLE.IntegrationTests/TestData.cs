@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TaskManagerLE.Data;
 using TaskManagerLE.Models;
+using TaskManagerLE.Models.Enums;
 using TaskManagerLE.Services;
 
 namespace TaskManagerLE.IntegrationTests;
@@ -26,12 +27,14 @@ public static class TestData
         return user.Id;
     }
 
-    public static async Task<int> CreateProjectAsync(this TestAppFactory factory, string ownerId)
+    // Planning is what a new ProjectItem gets anyway (the enum's 0 value); pass e.g. Archived to test status rules.
+    public static async Task<int> CreateProjectAsync(this TestAppFactory factory, string ownerId,
+        ProjectStatus status = ProjectStatus.Planning)
     {
         using IServiceScope scope = factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
-        var project = new ProjectItem { Name = "Test project", OwnerId = ownerId };
+        var project = new ProjectItem { Name = "Test project", OwnerId = ownerId, Status = status };
         context.ProjectItems.Add(project);
         await context.SaveChangesAsync();
 
