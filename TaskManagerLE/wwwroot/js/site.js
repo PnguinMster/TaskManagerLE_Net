@@ -744,14 +744,15 @@ function setUpRequiredFieldChecks() {
     }
 }
 
-// The same rules as options.Password in Program.cs: keep the two in step. Identity checks with
-// char.IsUpper / IsLower / IsDigit, which accept any language's letters and digits, so these use the
-// matching Unicode classes (\p{Lu} etc.) rather than [A-Z].
+// The same rules as options.Password in Program.cs: keep the two in step. Identity's PasswordValidator
+// only counts plain ASCII (its IsUpper is c >= 'A' && c <= 'Z', and the same for a-z and 0-9), so "É" or
+// "Я" is not an uppercase letter to the server. These use the same ranges, so the checklist never ticks a
+// rule the server then rejects. length counts UTF-16 units, like .NET's string.Length.
 const PASSWORD_RULES = {
     length: value => value.length >= 8,
-    upper: value => /\p{Lu}/u.test(value),
-    lower: value => /\p{Ll}/u.test(value),
-    digit: value => /\p{Nd}/u.test(value)
+    upper: value => /[A-Z]/.test(value),
+    lower: value => /[a-z]/.test(value),
+    digit: value => /[0-9]/.test(value)
 };
 
 // Password boxes on the account pages. Each attribute's value is the password input's id:
