@@ -27,9 +27,13 @@ public class TrashService(ApplicationDbContext context, TimeProvider timeProvide
                 Id = p.Id,
                 Name = p.Name,
                 DeletedAtUtc = p.DeletedAtUtc,
-                // Every task on purpose, not the progress count (ProjectService.GetProjectCardsAsync):
-                // all of a project's tasks go to the Trash with it, cancelled ones included.
-                TaskCount = p.Tasks.Count
+                // The tasks that come back when the project is restored, which is what the row's "N tasks inside"
+                // and the page's "Restoring a project brings back the tasks inside it" promise. Same rule as
+                // ProjectService.RestoreProjectAsync: keep the two in step. That's the tasks deleted along with the
+                // project (same DeletedAtUtc), plus any not deleted themselves (only hidden by their deleted project).
+                // A task trashed on its own before its project stays in the Trash. Cancelled ones count too:
+                // unlike the progress count (ProjectService.GetProjectCardsAsync), this is every task that returns.
+                TaskCount = p.Tasks.Count(t => !t.IsDeleted || t.DeletedAtUtc == p.DeletedAtUtc)
             })
             .ToListAsync();
 

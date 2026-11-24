@@ -311,6 +311,12 @@ function setUpTrashFilters() {
     // Not on the Trash page, or the trash is empty (the server shows its own empty state then).
     if (!search || !sortSelect || !summary || !table || !noResults) return;
 
+    // Restore and Delete forever reload the page, so the tab, search and sort are saved for this tab
+    // (sessionStorage, like Projects and Tasks: see loadSavedFilters) and put back on load.
+    const FILTERS_KEY = "trashFilters";
+    const saveState = () =>
+        saveFilters(FILTERS_KEY, { type: activeFilter, search: search.value, sort: sortSelect.value });
+
     let activeFilter = "all";
 
     const matchesType = (item, type) => type === "all" || item.dataset.trashItem === type;
@@ -338,6 +344,8 @@ function setUpTrashFilters() {
             searchText: search.value.trim(),
             filterCount: activeFilter === "all" ? 0 : 1 // the Projects / Tasks tab
         });
+
+        saveState();
     }
 
     // aria-pressed marks the chosen tab; the CSS (.view-tab[aria-pressed="true"]) draws its underline.
@@ -357,7 +365,10 @@ function setUpTrashFilters() {
         name: byName
     };
 
-    const sortItems = () => sortInPlace(items, sorters[sortSelect.value] ?? sorters.newest);
+    function sortItems() {
+        sortInPlace(items, sorters[sortSelect.value] ?? sorters.newest);
+        saveState();
+    }
 
     filters.forEach(button => {
         button.addEventListener("click", () => setFilter(button.dataset.trashFilter));
@@ -375,7 +386,14 @@ function setUpTrashFilters() {
     search.addEventListener("input", filterItems);
     sortSelect.addEventListener("change", sortItems);
 
-    filterItems(); // fill in the summary line on load
+    // Put back what was chosen before the reload. Only known tab values are trusted; restoreControl skips
+    // a sort the select no longer offers. Sorting now (not only on "change") also covers a select the
+    // browser itself restored after Back, which used to read "Name" over rows still in newest-first order.
+    const saved = loadSavedFilters(FILTERS_KEY);
+    restoreControl(search, saved.search);
+    restoreControl(sortSelect, saved.sort);
+    sortItems();
+    setFilter([...filters].some(button => button.dataset.trashFilter === saved.type) ? saved.type : "all");
 }
 
 // Styled confirmations (_ConfirmDialog), instead of submitting a form right away:
@@ -1149,6 +1167,24 @@ function setUpFilters({
         });
     }
 
+    // Status, Due and the search: what both the filter below and the quick-view counts check.
+    const matchesStatusDueAndSearch = (item, statuses, due, searchText) =>
+        statuses.includes(item.dataset[statusKey]) &&
+        matchesDueGroup(item.dataset[dueKey], due) &&
+        item.dataset[textKey].toLowerCase().includes(searchText);
+
+    // Each tab counts what it would show with the current search, like the Trash tabs (setUpTrashFilters).
+    // A quick view clears the optional groups (selectQuickView), so those don't count here. With no search
+    // this gives the same numbers the server wrote into the tabs.
+    function updateQuickViewCounts(searchText) {
+        viewButtons.forEach(button => {
+            const statuses = button.dataset.viewStatuses.split(",");
+            const count = countedItems.filter(item =>
+                matchesStatusDueAndSearch(item, statuses, button.dataset.viewDue, searchText)).length;
+            button.querySelector(".view-tab-count").textContent = String(count);
+        });
+    }
+
     function applyFilters() {
         const statuses = checkedValues(statusBoxes);
         const due = dueValue();
@@ -1157,9 +1193,7 @@ function setUpFilters({
 
         items.forEach(item => {
             item.hidden = !(
-                statuses.includes(item.dataset[statusKey]) &&
-                matchesDueGroup(item.dataset[dueKey], due) &&
-                item.dataset[textKey].toLowerCase().includes(searchText) &&
+                matchesStatusDueAndSearch(item, statuses, due, searchText) &&
                 // None ticked = any.
                 optionalGroups.every((group, i) =>
                     optionalValues[i].length === 0 || optionalValues[i].includes(item.dataset[group.itemKey])));
@@ -1167,6 +1201,7 @@ function setUpFilters({
 
         applyOrder(orderSelect.value);
         highlightQuickView();
+        updateQuickViewCounts(searchText);
         const filters = activeFilters();
         renderChips(filters);
 
