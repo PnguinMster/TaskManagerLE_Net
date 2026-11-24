@@ -6,6 +6,32 @@ namespace TaskManagerLE.IntegrationTests;
 // All tests in this class share one app and database, so each test creates its own users and data.
 public class TaskOwnershipTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
 {
+    // The regular-user side of AdminAccessTests.Index_AdminTaskList_IncludesOtherUsersTasks.
+    [Fact]
+    public async Task Index_OtherUsersTask_IsNotListed()
+    {
+        // Arrange: unique names, so the asserts can't match a task another test in this class made.
+        string aliceId = await factory.CreateUserAsync("alice");
+        string bobId = await factory.CreateUserAsync("bob");
+        int aliceProjectId = await factory.CreateProjectAsync(aliceId);
+        int bobProjectId = await factory.CreateProjectAsync(bobId);
+        string aliceTaskName = $"Alice task {Guid.NewGuid():N}";
+        string bobTaskName = $"Bob task {Guid.NewGuid():N}";
+        await factory.CreateTaskAsync(aliceProjectId, aliceTaskName);
+        await factory.CreateTaskAsync(bobProjectId, bobTaskName);
+        HttpClient bob = factory.CreateClientFor(bobId);
+
+        // Act
+        HttpResponseMessage response = await bob.GetAsync("/Task");
+        string html = await response.Content.ReadAsStringAsync();
+
+        // Assert: Bob's own task is there, which shows the list really rendered; without that check,
+        // an empty or broken page would also "not contain" Alice's task and pass.
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains(bobTaskName, html);
+        Assert.DoesNotContain(aliceTaskName, html);
+    }
+
     [Fact]
     public async Task Delete_OwnTask_RedirectsAndMovesTaskToTrash()
     {

@@ -38,12 +38,14 @@ public static class TestData
         return project.Id;
     }
 
-    public static async Task<int> CreateTaskAsync(this TestAppFactory factory, int projectId)
+    // Pass a unique name when the test looks for the task on a page: every test in the class shares
+    // the database, so "Test task" alone could match another test's task.
+    public static async Task<int> CreateTaskAsync(this TestAppFactory factory, int projectId, string name = "Test task")
     {
         using IServiceScope scope = factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
-        var task = new TaskItem { Name = "Test task", ProjectId = projectId };
+        var task = new TaskItem { Name = name, ProjectId = projectId };
         context.TaskItems.Add(task);
         await context.SaveChangesAsync();
 
