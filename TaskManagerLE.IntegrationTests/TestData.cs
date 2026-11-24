@@ -23,6 +23,17 @@ public static class TestData
         this TestAppFactory factory, string name, string password) =>
         await factory.CreateUserCoreAsync(name, password);
 
+    // Asks Identity directly whether this is the user's password now, e.g. after a reset or a change.
+    public static async Task<bool> CheckPasswordAsync(this TestAppFactory factory, string userId, string password)
+    {
+        using IServiceScope scope = factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        ApplicationUser user = await userManager.FindByIdAsync(userId)
+            ?? throw new InvalidOperationException($"User {userId} not found.");
+        return await userManager.CheckPasswordAsync(user, password);
+    }
+
     private static async Task<ApplicationUser> CreateUserCoreAsync(
         this TestAppFactory factory, string name, string? password)
     {
