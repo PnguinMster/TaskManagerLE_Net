@@ -14,6 +14,10 @@
 
     var today = TimeProvider.Today();
 
+    // A task has to belong to a project, and the New task modal's Project list is these. Without any, the
+    // modal couldn't be submitted, so the header's "+ New task" is left out and the empty state links to Projects.
+    bool hasProjects = ViewData["AvailableProjects"] is IReadOnlyList<ProjectCardViewModel> { Count: > 0 };
+
     // "Open" = not finished (see TaskStatusExtensions.IsFinished). These are what the page shows by default.
     bool IsOpen(TaskStatus status) => !status.IsFinished();
     var openTasks = Model.Tasks.Where(t => IsOpen(t.Status)).ToList();
@@ -76,9 +80,11 @@
         </p>
     </div>
 
-    <button type="button" class="btn btn-primary" data-open-modal="create-task-modal">
-        + New task
-    </button>
+    @if (hasProjects) {
+        <button type="button" class="btn btn-primary" data-open-modal="create-task-modal">
+            + New task
+        </button>
+    }
 </header>
 
 @* Filters run in the browser: see setUpTaskFilters in site.js, which finds every control by its data-task-*
@@ -297,8 +303,6 @@
 @if (Model.Tasks.Count == 0) {
     @* No tasks at all (filters never get this far: site.js shows #task-no-results for those).
        Same layout as the "Create your first project" box on Project/Index. *@
-    bool hasProjects = ViewData["AvailableProjects"] is IReadOnlyList<ProjectCardViewModel> { Count: > 0 };
-
     <section class="card card-dashed empty-state">
         <div class="icon-tile is-lg" aria-hidden="true">
             <partial name="_TaskIcon" model="28" />

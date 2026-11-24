@@ -1,10 +1,18 @@
 
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
 
     // "page" marks the link to the current section for screen readers (and the CSS styles it).
     // Null leaves the aria-current attribute off the other links.
-    string? CurrentPage(string controller) => currentController == controller ? "page" : null;
+    // HomeController also serves Privacy and the error pages (Status, Error), which aren't the dashboard, so
+    // Home only counts on its Index. Ignoring case, so a typed URL like /trash still marks Trash.
+    string? CurrentPage(string controller)
+    {
+        bool sameController = string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase);
+        bool isHomeIndex = string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
+        return sameController && (controller != "Home" || isHomeIndex) ? "page" : null;
+    }
 }
 
 <!DOCTYPE html>
@@ -13,6 +21,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - TaskManagerLE</title>
+    @* Applies the saved light/dark choice before anything is drawn. site.js loads at the end of <body>, so
+       without this a light-theme user saw the dark page flash first. Inline and in <head> on purpose (same idea
+       as the grid/list script on Project/Index). setUpThemeToggle in site.js keeps the button working; the
+       key and the "only trust light" rule match it. *@
+    <script>
+        try {
+            if (localStorage.getItem("theme") === "light") document.documentElement.setAttribute("data-bs-theme", "light");
+        } catch {
+            // Storage blocked: stay on the default dark theme.
+        }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />

@@ -12,9 +12,12 @@ public class ProjectService(ApplicationDbContext context, TimeProvider timeProvi
     public async Task<List<ProjectCardViewModel>> GetProjectCardsAsync(string userId, bool isAdmin)
     {
         // Counted in SQL (like GetProjectDetailAsync), so the tasks themselves are never loaded.
+        // By name, so the task modals' Project dropdown is in a findable order. Without an OrderBy, SQL
+        // returns rows in no promised order. Project/Index sorts the cards its own way, so this doesn't change that.
         return await context.ProjectItems
             .AsNoTracking()
             .VisibleTo(userId, isAdmin)
+            .OrderBy(p => p.Name)
             .Select(p => new ProjectCardViewModel
             {
                 Id = p.Id,

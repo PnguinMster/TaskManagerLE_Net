@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
@@ -143,11 +144,18 @@ public class AccountController(
             passwordField: nameof(RegisterViewModel.Password));
 
     // Logging out a tab that is already signed out should still work, not bounce to the login page.
+    // [AllowAnonymous] gets that request past [Authorize], but [ValidateAntiForgeryToken] would still reject it:
+    // the old tab's token was issued to the signed-in user, and the request now comes from nobody, so it's a 400.
+    // So the token is checked here instead, only while someone is signed in. That's the only case where a forged
+    // logout could do anything. For a visitor who's already signed out there's nothing to undo, so skipping it is safe.
     [HttpPost]
     [AllowAnonymous]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Logout(string? returnUrl = null)
+    [IgnoreAntiforgeryToken]
+    public async Task<IActionResult> Logout([FromServices] IAntiforgery antiforgery, string? returnUrl = null)
     {
+        if (User.Identity?.IsAuthenticated == true && !await antiforgery.IsRequestValidAsync(HttpContext))
+            return BadRequest();
+
         await signInManager.SignOutAsync();
 
         return this.RedirectToLocal(returnUrl, RedirectToAction(nameof(HomeController.Index), "Home"));
@@ -155,7 +163,9 @@ public class AccountController(
 
     [HttpGet]
     [AllowAnonymous]
-    public IActionResult ForgotPassword() => View(new ForgotPasswordViewModel());
+    // email: filled in by "Send it again" on CheckEmail, so the user can fix a typo instead of retyping it all.
+    public IActionResult ForgotPassword(string? email = null) =>
+        View(new ForgotPasswordViewModel { Email = email ?? string.Empty });
 
     [HttpPost]
     [AllowAnonymous]
@@ -179,7 +189,9 @@ public class AccountController(
         }
 
         // Same page whether or not the email exists, so nobody can use this form to find out who has an account.
-        return View(nameof(CheckEmail), model.Email);
+        // A redirect to the GET page (Post/Redirect/Get), not View(): otherwise refreshing the page would
+        // re-send this POST and email another reset link.
+        return RedirectToAction(nameof(CheckEmail), new { email = model.Email.Trim() });
     }
 
     [HttpGet]

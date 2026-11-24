@@ -61,10 +61,11 @@
         Back to log in
     </a>
 
-    @* Goes back to the form, so the label says that rather than "Resend email". *@
+    @* Goes back to the form, so the label says that rather than "Resend email". The email is passed along
+       so the form opens filled in (ForgotPassword's email parameter). *@
     <p class="foot">
         Still nothing, or wrong email?
-        <a asp-controller="Account" asp-action="ForgotPassword"
+        <a asp-controller="Account" asp-action="ForgotPassword" asp-route-email="@Model"
            class="link-strong">
             Send it again
         </a>
