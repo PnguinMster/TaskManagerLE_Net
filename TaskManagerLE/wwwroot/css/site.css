@@ -3102,11 +3102,6 @@ dialog.modal::backdrop {
     margin-bottom: 8px;
 }
 
-.dashboard-project-description {
-    margin-bottom: 14px;
-    font-size: 13px;
-}
-
 .dashboard-project-card .progress-meta {
     margin-bottom: 6px;
     font-size: 12px;
@@ -3185,16 +3180,6 @@ dialog.modal::backdrop {
 
 .dashboard-task-meta {
     display: block;
-}
-
-/* Right side of a due-soon row: due date on top, priority under it, both right-aligned.
-   flex: none keeps it from shrinking when the task name is long. */
-.dashboard-task-aside {
-    display: flex;
-    flex: none;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 6px;
 }
 
 /* ---------- Profile (Profile/Index) ---------- */

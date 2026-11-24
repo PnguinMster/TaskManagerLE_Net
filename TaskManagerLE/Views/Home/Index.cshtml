@@ -243,51 +243,22 @@ else {
         </article>
     </section>
 
+    // Already inside the else { } code block, so plain C# works here (no @{ } needed).
+    // Sample dates are relative to today so the preview never shows stale or past dates.
+    DateOnly today = TimeProvider.Today();
+    DateTime previewNow = TimeProvider.UtcNow();
+
+    // Same status lookup as the real cards, so the badge label and colour always match.
+    var (activeLabel, activeBadge, _, _) = ProjectStatus.Active.GetStyle();
+    var (onHoldLabel, onHoldBadge, _, _) = ProjectStatus.OnHold.GetStyle();
+
     <section class="stack preview-section" aria-labelledby="preview-heading">
         <h2 id="preview-heading" class="preview-heading">See it in action</h2>
 
         @* Static copy of the logged-in "dashboard-overview" markup above, with sample data.
-           Cards are divs (not links) and checkboxes have no form, because nothing here is real.
-           The progress uses the same _ProgressBar as the real cards, so the rounding matches too. *@
+           Keep the two in step: same order (tasks left, projects right), same classes, same partials.
+           Cards are divs (not links) and checkboxes have no form, because nothing here is real. *@
         <div class="card dashboard-overview preview-frame">
-            <section class="dashboard-projects">
-                <div class="section-head">
-                    <h2>Recent projects</h2>
-                    <span class="section-link text-blue">All projects →</span>
-                </div>
-
-                <div class="stack">
-                    <div class="card card-outline dashboard-project-card">
-                        <div class="row between dashboard-project-heading">
-                            <h3>Website Redesign</h3>
-                            <span class="badge badge-blue">In Progress</span>
-                        </div>
-
-                        <p class="muted dashboard-project-description">
-                            Refresh the marketing site with a new design system.
-                        </p>
-
-                        @* Single quotes around model so the C# string inside can use double quotes. *@
-                        <partial name="_ProgressBar"
-                                 model='new ProgressBarViewModel(5, 8, ProjectStatus.Active, "Website Redesign")' />
-                    </div>
-
-                    <div class="card card-outline dashboard-project-card">
-                        <div class="row between dashboard-project-heading">
-                            <h3>Onboarding Flow</h3>
-                            <span class="badge badge-amber">On Hold</span>
-                        </div>
-
-                        <p class="muted dashboard-project-description">
-                            Shorter signup and a guided first-project checklist.
-                        </p>
-
-                        <partial name="_ProgressBar"
-                                 model='new ProgressBarViewModel(2, 4, ProjectStatus.OnHold, "Onboarding Flow")' />
-                    </div>
-                </div>
-            </section>
-
             <section class="dashboard-task-section">
                 <div class="section-head">
                     <h2>Tasks due soon</h2>
@@ -298,8 +269,10 @@ else {
                     <div class="dashboard-task-list">
                         <div class="row dashboard-task">
                             <span class="dashboard-complete-form">
-                                <input type="checkbox" class="checkbox"
-                                       aria-label="Complete Finalize homepage hero copy" />
+                                <label class="dashboard-check">
+                                    <input type="checkbox" class="checkbox"
+                                           aria-label="Complete Finalize homepage hero copy" />
+                                </label>
                             </span>
                             <span class="dashboard-task-details">
                                 <span class="dashboard-task-name">Finalize homepage hero copy</span>
@@ -307,16 +280,15 @@ else {
                                     <span class="text-blue">Website Redesign</span>
                                 </span>
                             </span>
-                            <span class="dashboard-task-aside">
-                                <span class="badge badge-amber">Due today</span>
-                                <partial name="_PriorityBadge" model="TaskPriority.High" />
-                            </span>
+                            <partial name="_DueLabel" model="new DueLabelViewModel(today, false)" />
                         </div>
 
                         <div class="row dashboard-task">
                             <span class="dashboard-complete-form">
-                                <input type="checkbox" class="checkbox"
-                                       aria-label="Complete Fix signup validation on mobile" />
+                                <label class="dashboard-check">
+                                    <input type="checkbox" class="checkbox"
+                                           aria-label="Complete Fix signup validation on mobile" />
+                                </label>
                             </span>
                             <span class="dashboard-task-details">
                                 <span class="dashboard-task-name">Fix signup validation on mobile</span>
@@ -324,16 +296,15 @@ else {
                                     <span class="text-blue">Onboarding Flow</span>
                                 </span>
                             </span>
-                            <span class="dashboard-task-aside">
-                                <span class="due"><partial name="_CalendarIcon" /> Nov 18</span>
-                                <partial name="_PriorityBadge" model="TaskPriority.High" />
-                            </span>
+                            <partial name="_DueLabel" model="new DueLabelViewModel(today.AddDays(2), false)" />
                         </div>
 
                         <div class="row dashboard-task">
                             <span class="dashboard-complete-form">
-                                <input type="checkbox" class="checkbox"
-                                       aria-label="Complete Wireframe key pages" />
+                                <label class="dashboard-check">
+                                    <input type="checkbox" class="checkbox"
+                                           aria-label="Complete Wireframe key pages" />
+                                </label>
                             </span>
                             <span class="dashboard-task-details">
                                 <span class="dashboard-task-name">Wireframe key pages</span>
@@ -341,11 +312,46 @@ else {
                                     <span class="text-blue">Website Redesign</span>
                                 </span>
                             </span>
-                            <span class="dashboard-task-aside">
-                                <span class="due"><partial name="_CalendarIcon" /> Nov 21</span>
-                                <partial name="_PriorityBadge" model="TaskPriority.Medium" />
-                            </span>
+                            <partial name="_DueLabel" model="new DueLabelViewModel(today.AddDays(5), false)" />
                         </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="dashboard-projects">
+                <div class="section-head">
+                    <h2>Recent projects</h2>
+                    <span class="section-link text-blue">All projects →</span>
+                </div>
+
+                <div class="stack">
+                    <div class="card card-outline dashboard-project-card">
+                        <div class="row between dashboard-project-heading">
+                            <h3>Website Redesign</h3>
+                            <span class="badge @activeBadge">@activeLabel</span>
+                        </div>
+
+                        @* Single quotes around model so the C# string inside can use double quotes. *@
+                        <partial name="_ProgressBar"
+                                 model='new ProgressBarViewModel(5, 8, ProjectStatus.Active, "Website Redesign")' />
+
+                        <p class="small muted dashboard-project-updated">
+                            Updated @previewNow.AddHours(-2).ToRelativeDisplay(previewNow)
+                        </p>
+                    </div>
+
+                    <div class="card card-outline dashboard-project-card">
+                        <div class="row between dashboard-project-heading">
+                            <h3>Onboarding Flow</h3>
+                            <span class="badge @onHoldBadge">@onHoldLabel</span>
+                        </div>
+
+                        <partial name="_ProgressBar"
+                                 model='new ProgressBarViewModel(2, 4, ProjectStatus.OnHold, "Onboarding Flow")' />
+
+                        <p class="small muted dashboard-project-updated">
+                            Updated @previewNow.AddDays(-1).ToRelativeDisplay(previewNow)
+                        </p>
                     </div>
                 </div>
             </section>
