@@ -1544,12 +1544,34 @@ button.project-title-link {
     padding: 4px 4px 6px;
 }
 
-.lane-header h3 {
-    flex: 1;
+/* The count badge sits right after the title; the "+" button is pushed to the far end. */
+.lane-add {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin: -4px -4px -4px auto;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
 }
 
-.lane-note {
-    font-size: 12px;
+.lane-add:hover {
+    background: var(--card);
+    color: var(--text);
+}
+
+/* Only shown in an empty lane, so it can be full width. */
+.lane-empty-add {
+    width: 100%;
+    color: var(--muted);
+}
+
+.lane-empty-add:hover {
+    color: var(--text);
 }
 
 .lane-dot {
@@ -1571,9 +1593,12 @@ button.project-title-link {
     background: var(--green);
 }
 
+/* --task-indent = checkbox (20px) + the gap after it (10px). The description and the badge row are
+   pushed in by the same amount, so everything lines up under the title, not under the checkbox. */
 .task-card {
+    --task-indent: 30px;
     position: relative;
-    padding: 14px 14px 14px 16px;
+    padding: 14px;
     border-color: var(--divider);
 }
 
@@ -1584,6 +1609,7 @@ button.project-title-link {
 /* Checkbox at the top of the card, next to the first line of a long task name. */
 .task-card-head {
     align-items: flex-start;
+    gap: 10px;
 }
 
 .task-card-title {
@@ -1591,15 +1617,52 @@ button.project-title-link {
     font-weight: 600;
 }
 
+/* Room on the right for the "..." menu, which is absolutely positioned in the corner, so a long
+   title wraps before it instead of running underneath. Two classes so it beats the padding: 0
+   on button.project-title-link. */
+.task-card .task-card-title {
+    padding-right: 28px;
+}
+
+/* Long descriptions stop after two lines, so the cards in a lane stay a similar height.
+   The full text is in the edit modal. */
 .task-card-description {
-    margin-top: 4px;
+    margin: 4px 0 0 var(--task-indent);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Takes the checkbox's place on a cancelled card: same 20px box, so the title lines up. */
+.task-card-cancelled-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--muted);
+}
+
+/* Faded "..." like the Tasks page rows, full strength on hover/focus or while open.
+   .7 keeps the icon above 3:1 contrast in both themes. */
+.task-card .task-card-menu summary {
+    opacity: .7;
+    transition: opacity .15s ease;
+}
+
+.task-card:hover .task-card-menu summary,
+.task-card:focus-within .task-card-menu summary,
+.task-card .task-card-menu[open] summary {
+    opacity: 1;
 }
 
 .task-card .task-meta {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-top: 14px;
+    gap: 8px;
+    margin: 12px 0 0 var(--task-indent);
 }
 
 /* Plain due date with a calendar icon (_DueLabel). Urgent dates use a badge instead. */
@@ -1714,11 +1777,78 @@ button.project-title-link {
     max-width: 1400px;
 }
 
+/* "Projects › Name": one way back, muted so the title below stays the main heading. */
+.detail-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 8px 8px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.detail-breadcrumb a {
+    font-weight: 600;
+}
+
+.detail-breadcrumb [aria-current="page"] {
+    color: var(--text);
+}
+
 .detail-summary {
     display: flex;
     flex-direction: column;
     gap: 24px;
     padding: 28px;
+}
+
+.detail-actions {
+    gap: 8px;
+}
+
+/* The project's "..." menu reuses .task-card-menu, which is pinned to a card's corner.
+   Here it sits in the button row instead, and its button matches the 44px .btn next to it.
+   Declared after .task-card-menu so it wins at equal specificity. */
+.detail-actions-menu {
+    position: relative;
+    top: auto;
+    right: auto;
+}
+
+.detail-actions-menu summary {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+}
+
+.detail-actions-menu .task-card-menu-panel {
+    width: 190px;
+}
+
+.detail-actions-menu .task-card-menu-panel button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Due and Created share a row with the wider Progress tile; they wrap under each other when narrow. */
+.detail-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.detail-facts > .stat-tile {
+    flex: 1 1 220px;
+}
+
+.detail-facts > .detail-progress {
+    flex: 2 1 440px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }
 
 /* Title + description on the left, buttons on the right; wraps under each other when narrow. */
@@ -1743,15 +1873,71 @@ button.project-title-link {
 }
 
 .detail-progress-head {
-    margin-bottom: 8px;
-}
-
-.detail-progress-label {
-    font-weight: 600;
+    align-items: baseline;
 }
 
 .detail-board-head {
-    margin: 24px 0 12px;
+    margin: 24px 8px 12px;
+}
+
+/* ---- Cancelled group at the bottom of the Done lane (<details class="lane-cancelled">) ---- */
+.lane-cancelled summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 6px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    cursor: pointer;
+    list-style: none;
+}
+
+.lane-cancelled summary::-webkit-details-marker {
+    display: none;
+}
+
+.lane-cancelled summary:hover {
+    color: var(--text);
+    background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+/* The arrow points right when closed and down when open. */
+.lane-cancelled-chevron {
+    flex: none;
+    transition: transform .15s ease;
+}
+
+.lane-cancelled[open] .lane-cancelled-chevron {
+    transform: rotate(90deg);
+}
+
+.lane-cancelled-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+}
+
+/* "Show"/"Hide" comes from CSS so it follows the open state without JS. It's aria-hidden:
+   screen readers already announce a <summary> as expanded or collapsed. */
+.lane-cancelled-hint::after {
+    content: "Show";
+    font-weight: 500;
+    text-transform: none;
+}
+
+.lane-cancelled[open] .lane-cancelled-hint::after {
+    content: "Hide";
+}
+
+.lane-cancelled-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
 }
 
 /* Always four lanes side by side; .data-scroll around it scrolls sideways on narrow screens.

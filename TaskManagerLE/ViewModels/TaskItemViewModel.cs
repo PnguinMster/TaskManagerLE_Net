@@ -32,7 +32,16 @@ public abstract class TaskItemViewModelBase
 
 // Same as ProjectItemCreateViewModel: the rendering page sets DueDate to today
 // (see Task/Index.cshtml and Project/Detail.cshtml).
-public class TaskItemCreateViewModel : TaskItemViewModelBase;
+public class TaskItemCreateViewModel : TaskItemViewModelBase
+{
+    // New tasks start at Medium instead of the enum's first value (Low). Set here, not on the base
+    // class, so editing a task always shows its saved priority. Model binding runs after the
+    // constructor, so a priority the user picked still wins.
+    public TaskItemCreateViewModel()
+    {
+        Priority = TaskPriority.Medium;
+    }
+}
 
 public class TaskItemUpdateViewModel : TaskItemViewModelBase
 {

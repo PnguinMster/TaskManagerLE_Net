@@ -1,0 +1,97 @@
+@* One task card on the project board (Project/Detail), plus that task's edit modal.
+   A partial so the normal cards and the cancelled cards (inside the collapsible group) share one markup. *@
+@model BoardTaskCardViewModel
+
+@{
+    var task = Model.Task;
+    bool isDone = task.Status == TaskStatus.Done;
+    bool isCancelled = task.Status == TaskStatus.Cancelled;
+}
+
+<partial name="~/Views/Task/_UpdateTaskModal.cshtml"
+         view-data='new ViewDataDictionary(ViewData) { { "ProjectName", Model.ProjectName }, { "CreatedAtUtc", task.CreatedAtUtc } }'
+         model="new TaskItemUpdateViewModel
+         {
+             Id = task.Id,
+             ProjectId = Model.ProjectId,
+             Name = task.Name,
+             Description = task.Description,
+             Status = task.Status,
+             Priority = task.Priority,
+             DueDate = task.DueDate
+         }" />
+
+<article class="card task-card">
+    <div class="row task-card-head">
+        @if (isCancelled) {
+            @* A cancelled task can't be ticked, so a "cancelled" icon takes the checkbox's place
+               (same size, so the title lines up with the cards above it). *@
+            <span class="task-card-cancelled-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="m5.7 5.7 12.6 12.6"></path>
+                </svg>
+            </span>
+        }
+        else {
+            <form asp-controller="Task"
+                  asp-action="ToggleCompletion"
+                  asp-route-taskId="@task.Id"
+                  method="post">
+
+                <input type="checkbox"
+                       class="checkbox"
+                       checked="@isDone"
+                       aria-label="@(isDone ? $"Mark {task.Name} as to do" : $"Complete {task.Name}")"
+                       data-submit-on-change />
+            </form>
+        }
+
+        <details class="task-card-menu">
+            <summary aria-label="Task actions for @task.Name">
+                <partial name="_MoreIcon" model="18" />
+            </summary>
+
+            <div class="task-card-menu-panel">
+                <button type="button" data-open-modal="update-task-modal-@task.Id">
+                    Edit
+                </button>
+
+                <form asp-controller="Task"
+                      asp-action="Delete"
+                      asp-route-taskId="@task.Id"
+                      method="post"
+                      data-confirm-task-trash="@task.Name"
+                      data-trash-detail="in @Model.ProjectName">
+                    <partial name="_ReturnUrlInput" />
+                    <button type="submit">Move to Trash</button>
+                </form>
+            </div>
+        </details>
+
+        @* Opens the same edit modal as the menu's Edit (no separate edit page). *@
+        <button type="button"
+                class="project-title-link task-card-title @(task.Status.IsFinished() ? "is-done" : "")"
+                data-open-modal="update-task-modal-@task.Id">
+            @task.Name
+        </button>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(task.Description)) {
+        <p class="muted small task-card-description">
+            @task.Description
+        </p>
+    }
+
+    <div class="task-meta">
+        @* Priority doesn't matter once a task is cancelled, so the Cancelled badge replaces it. *@
+        @if (isCancelled) {
+            <span class="badge badge-muted">Cancelled</span>
+        }
+        else {
+            <partial name="_PriorityBadge" model="task.Priority" />
+        }
+        <partial name="_DueLabel" model="new DueLabelViewModel(task.DueDate, task.Status.IsFinished())" />
+    </div>
+</article>

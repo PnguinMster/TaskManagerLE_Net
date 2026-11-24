@@ -5,15 +5,18 @@
 }
 
 <div class="project-detail-page">
-    <nav aria-label="Breadcrumb">
-        <a asp-controller="Project" asp-action="Index">← All projects</a>
-        <span aria-hidden="true"> / </span>
+    <nav class="detail-breadcrumb" aria-label="Breadcrumb">
+        <a asp-controller="Project" asp-action="Index">Projects</a>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 6 6 6-6 6"></path>
+        </svg>
         <span aria-current="page">@Model.Name</span>
     </nav>
 
     @{
-        // Detail has no coloured percentage, so the text class is discarded (_).
-        var (statusLabel, badgeClass, progressClass, _) = Model.Status.GetStyle();
+        // textClass colours the percentage in the Progress tile, so it matches the bar and the badge.
+        var (statusLabel, badgeClass, progressClass, textClass) = Model.Status.GetStyle();
     }
 
     <section class="card detail-summary" aria-labelledby="project-title">
@@ -32,28 +35,42 @@
                 </p>
             </div>
 
-            <div class="row wrap">
+            <div class="row wrap detail-actions">
                 <button type="button" class="btn" data-open-modal="update-project-modal">
-                    Edit project
+                    <partial name="_EditIcon" model="16" />
+                    Edit
                 </button>
 
-                @* "New task" like the Tasks page; the lane buttons below say "Add task" (they also pick the status). *@
+                @* "New task" like the Tasks page; the "+" in each lane header also picks the status. *@
                 <button type="button" class="btn btn-primary" data-open-modal="create-task-modal">
                     + New task
                 </button>
 
-                <form asp-controller="Project"
-                      asp-action="Delete"
-                      asp-route-projectId="@Model.Id"
-                      method="post"
-                      data-confirm-trash="@Model.Name"
-                      data-trash-detail="@Model.CompletedTaskCount of @Model.TotalTaskCount tasks done">
-                    <button type="submit" class="btn btn-outline-danger">Delete project</button>
-                </form>
+                @* Moving to Trash sits behind "⋯" so it isn't a big red button next to "New task".
+                   It reuses the task menu (task-card-menu), so site.js closes it on an outside click or Esc. *@
+                <details class="task-card-menu detail-actions-menu">
+                    <summary aria-label="More project actions">
+                        <partial name="_MoreIcon" model="18" />
+                    </summary>
+
+                    <div class="task-card-menu-panel">
+                        <form asp-controller="Project"
+                              asp-action="Delete"
+                              asp-route-projectId="@Model.Id"
+                              method="post"
+                              data-confirm-trash="@Model.Name"
+                              data-trash-detail="@Model.CompletedTaskCount of @Model.TotalTaskCount tasks done">
+                            <button type="submit">
+                                <partial name="_TrashIcon" model="16" />
+                                Move to Trash
+                            </button>
+                        </form>
+                    </div>
+                </details>
             </div>
         </div>
 
-        <div class="grid-kpi">
+        <div class="detail-facts">
             <article class="stat-tile">
                 <p class="stat-tile-label">Due date</p>
                 <p class="stat-tile-value">@Model.DueDate.ToLongDisplay()</p>
@@ -77,59 +94,62 @@
                 }
             </article>
 
+            @* Created and owner share one tile (the owner used to have a tile of its own too). *@
             <article class="stat-tile">
                 <p class="stat-tile-label">Created</p>
                 <p class="stat-tile-value">@Model.CreatedAtUtc.ToLongDisplay()</p>
                 <p class="muted small">by @Model.OwnerName</p>
             </article>
 
-            <article class="stat-tile">
-                <p class="stat-tile-label">Owner</p>
-                <p class="stat-tile-value">@Model.OwnerName</p>
-                <p class="muted small">Project lead</p>
+            @* The wide tile: the progress bar sits with the numbers it explains. *@
+            <article class="stat-tile detail-progress">
+                <div class="row between detail-progress-head">
+                    <p class="stat-tile-label">Progress</p>
+                    <p class="stat-tile-value @textClass">@Model.ProgressPercent%</p>
+                </div>
+
+                <div class="progress progress-lg"
+                     role="progressbar"
+                     aria-label="@Model.ProgressPercent% of @Model.Name tasks done"
+                     aria-valuemin="0"
+                     aria-valuemax="100"
+                     aria-valuenow="@Model.ProgressPercent">
+                    @* The width is computed per project, so it's the one style that belongs inline. *@
+                    <div class="progress-bar @progressClass" style="width:@(Model.ProgressPercent)%"></div>
+                </div>
+
+                <div class="row between muted small">
+                    @if (Model.TotalTaskCount == 0) {
+                        <span>No tasks yet</span>
+                        <span>Add a task to start tracking</span>
+                    }
+                    else {
+                        @* Same wording as _ProgressBar. *@
+                        <span>@Model.CompletedTaskCount of @Model.TotalTaskCount tasks done</span>
+                        <span>@Model.RemainingTaskCount remaining</span>
+                    }
+                </div>
             </article>
-
-            <article class="stat-tile">
-                <p class="stat-tile-label">Tasks</p>
-                <p class="stat-tile-value">@Model.CompletedTaskCount of @Model.TotalTaskCount done</p>
-                <p class="muted small">@Model.RemainingTaskCount remaining</p>
-            </article>
-        </div>
-
-        <div>
-            <div class="row between detail-progress-head">
-                <span class="detail-progress-label">Progress</span>
-                @* Same wording as _ProgressBar. This summary bar is bigger, so it keeps its own markup. *@
-                <span class="muted">
-                    @Model.CompletedTaskCount of @Model.TotalTaskCount tasks done (@Model.ProgressPercent%)
-                </span>
-            </div>
-
-            <div class="progress progress-lg"
-                 role="progressbar"
-                 aria-label="@Model.ProgressPercent% of @Model.Name tasks done"
-                 aria-valuemin="0"
-                 aria-valuemax="100"
-                 aria-valuenow="@Model.ProgressPercent">
-                @* The width is computed per project, so it's the one style that belongs inline. *@
-                <div class="progress-bar @progressClass" style="width:@(Model.ProgressPercent)%"></div>
-            </div>
         </div>
     </section>
 
-    <div class="row between detail-board-head">
-        <h2>Task board</h2>
-        @{
-            // Same rule as the progress numbers above: cancelled tasks aren't counted as tasks.
-            int cancelledTotal = Model.Tasks.Count(task => task.Status == TaskStatus.Cancelled);
-        }
-        <span class="muted">
-            @(Model.Tasks.Count - cancelledTotal) tasks@(cancelledTotal > 0 ? $" · {cancelledTotal} cancelled" : "")
-        </span>
+    <div class="row wrap between detail-board-head">
+        <div class="row">
+            <h2>Task board</h2>
+            @{
+                // Same rule as the progress numbers above: cancelled tasks aren't counted as tasks.
+                int cancelledTotal = Model.Tasks.Count(task => task.Status == TaskStatus.Cancelled);
+                int activeTotal = Model.Tasks.Count - cancelledTotal;
+            }
+            <span class="muted">
+                @(activeTotal == 1 ? "1 task" : $"{activeTotal} tasks")@(cancelledTotal > 0 ? $" · {cancelledTotal} cancelled" : "")
+            </span>
+        </div>
+        <span class="muted small">Tick a task to mark it done</span>
     </div>
 
     @{
-        // Columns follow the workflow order. Cancelled tasks sit in Done (with a badge) so they
+        // Columns follow the workflow order. Cancelled tasks sit in Done (in a collapsible group) so they
         // stay visible; they're left out of the progress numbers in ProjectService.
         // Each column is titled after its first status ([Display] label on the enum).
         var columns = new[]
@@ -144,113 +164,64 @@
     <div class="data-scroll">
         <div class="board detail-board">
             @foreach (var column in columns) {
-                var columnTasks = Model.Tasks
-                    .Where(task => column.Statuses.Contains(task.Status))
-                    // false sorts before true, so cancelled tasks go last. OrderBy is stable,
-                    // so every other task keeps its existing order.
-                    .OrderBy(task => task.Status == TaskStatus.Cancelled)
-                    .ToList();
-                int laneCancelled = columnTasks.Count(task => task.Status == TaskStatus.Cancelled);
+                var columnTasks = Model.Tasks.Where(task => column.Statuses.Contains(task.Status)).ToList();
+                var activeTasks = columnTasks.Where(task => task.Status != TaskStatus.Cancelled).ToList();
+                var cancelledTasks = columnTasks.Where(task => task.Status == TaskStatus.Cancelled).ToList();
                 string columnTitle = column.Statuses[0].GetDisplayName();
 
                 <section class="lane" aria-label="@columnTitle tasks">
                     <div class="lane-header">
                         <span class="lane-dot @column.DotClass" aria-hidden="true"></span>
                         <h3>@columnTitle</h3>
-                        <span class="badge badge-muted">@(columnTasks.Count - laneCancelled)</span>
-                        @if (laneCancelled > 0) {
-                            <span class="muted lane-note">+ @laneCancelled cancelled</span>
-                        }
+                        <span class="badge badge-muted">@activeTasks.Count</span>
+
+                        @* data-add-task-status: site.js sets the modal's Status to this lane's status before opening it.
+                           Done and Cancelled share a lane, so the first status (Done) is the one used. *@
+                        <button type="button" class="lane-add"
+                                aria-label="Add task to @columnTitle"
+                                title="Add task"
+                                data-add-task-status="@((int)column.Statuses[0])">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 5v14M5 12h14"></path>
+                            </svg>
+                        </button>
                     </div>
 
-                    @foreach (var task in columnTasks) {
-                        <partial name="~/Views/Task/_UpdateTaskModal.cshtml"
-                                 view-data='new ViewDataDictionary(ViewData) { { "ProjectName", Model.Name }, { "CreatedAtUtc", task.CreatedAtUtc } }'
-                                 model="new TaskItemUpdateViewModel
-                                 {
-                                     Id = task.Id,
-                                     ProjectId = Model.Id,
-                                     Name = task.Name,
-                                     Description = task.Description,
-                                     Status = task.Status,
-                                     Priority = task.Priority,
-                                     DueDate = task.DueDate
-                                 }" />
-
-                        <article class="card task-card">
-                            <div class="row task-card-head">
-                                @{
-                                    bool isDone = task.Status == TaskStatus.Done;
-                                    bool isCancelled = task.Status == TaskStatus.Cancelled;
-                                }
-
-                                <form asp-controller="Task"
-                                      asp-action="ToggleCompletion"
-                                      asp-route-taskId="@task.Id"
-                                      method="post">
-
-                                    <input type="checkbox"
-                                           class="checkbox"
-                                           checked="@isDone"
-                                           aria-label="@(isDone ? $"Mark {task.Name} as to do" : $"Complete {task.Name}")"
-                                           data-submit-on-change />
-                                </form>
-
-                                <details class="task-card-menu">
-                                    <summary aria-label="Task actions for @task.Name">
-                                        <partial name="_MoreIcon" model="18" />
-                                    </summary>
-
-                                    <div class="task-card-menu-panel">
-                                        <button type="button" data-open-modal="update-task-modal-@task.Id">
-                                            Edit
-                                        </button>
-
-                                        <form asp-controller="Task"
-                                              asp-action="Delete"
-                                              asp-route-taskId="@task.Id"
-                                              method="post"
-                                              data-confirm-task-trash="@task.Name"
-                                              data-trash-detail="in @Model.Name">
-                                            <partial name="_ReturnUrlInput" />
-                                            <button type="submit">Move to Trash</button>
-                                        </form>
-                                    </div>
-                                </details>
-
-                                @* Opens the same edit modal as the menu's Edit (no separate edit page). *@
-                                <button type="button"
-                                        class="project-title-link task-card-title @(task.Status.IsFinished() ? "is-done" : "")"
-                                        data-open-modal="update-task-modal-@task.Id">
-                                    @task.Name
-                                </button>
-                            </div>
-
-                            @if (!string.IsNullOrWhiteSpace(task.Description)) {
-                                <p class="muted small task-card-description">
-                                    @task.Description
-                                </p>
-                            }
-
-                            <div class="task-meta">
-                                @* Priority doesn't matter once a task is cancelled, so the Cancelled badge replaces it. *@
-                                @if (isCancelled) {
-                                    <span class="badge badge-muted">Cancelled</span>
-                                }
-                                else {
-                                    <partial name="_PriorityBadge" model="task.Priority" />
-                                }
-                                <partial name="_DueLabel" model="new DueLabelViewModel(task.DueDate, task.Status.IsFinished())" />
-                            </div>
-                        </article>
+                    @foreach (var task in activeTasks) {
+                        <partial name="_BoardTaskCard" model="new BoardTaskCardViewModel(task, Model.Id, Model.Name)" />
                     }
 
-                    @* data-add-task-status: site.js sets the modal's Status to this lane's status before opening it.
-                       Done and Cancelled share a lane, so the first status (Done) is the one used. *@
-                    <button type="button" class="btn card-dashed"
-                            data-add-task-status="@((int)column.Statuses[0])">
-                        + Add task
-                    </button>
+                    @* An empty lane gets a big dashed button so it doesn't look broken; full lanes use the "+" above. *@
+                    @if (columnTasks.Count == 0) {
+                        <button type="button" class="btn card-dashed lane-empty-add"
+                                data-add-task-status="@((int)column.Statuses[0])">
+                            + Add task
+                        </button>
+                    }
+
+                    @* Cancelled tasks fold away under one toggle. <details> opens and closes by itself (no JS);
+                       it isn't in site.js's click-outside list, so it stays open until the toggle is clicked again. *@
+                    @if (cancelledTasks.Count > 0) {
+                        <details class="lane-cancelled">
+                            <summary>
+                                <svg class="lane-cancelled-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                     stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+                                     aria-hidden="true">
+                                    <path d="m9 6 6 6-6 6"></path>
+                                </svg>
+                                <span>Cancelled · @cancelledTasks.Count</span>
+                                <span class="lane-cancelled-line" aria-hidden="true"></span>
+                                <span class="lane-cancelled-hint" aria-hidden="true"></span>
+                            </summary>
+
+                            <div class="lane-cancelled-list">
+                                @foreach (var task in cancelledTasks) {
+                                    <partial name="_BoardTaskCard" model="new BoardTaskCardViewModel(task, Model.Id, Model.Name)" />
+                                }
+                            </div>
+                        </details>
+                    }
                 </section>
             }
         </div>
