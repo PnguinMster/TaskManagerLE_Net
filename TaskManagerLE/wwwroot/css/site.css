@@ -3272,6 +3272,70 @@ dialog.modal::backdrop {
     white-space: nowrap;
 }
 
+/* ---------- Privacy (Home/Privacy) ---------- */
+/* Same narrow column as .profile-page: short text reads better than full 1200px lines. */
+.privacy-page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+    max-width: 720px;
+    margin-inline: auto;
+}
+
+/* .card's default 8px margin would push the cards out past the header's edges. */
+.privacy-page > .card {
+    margin: 0;
+}
+
+/* "Don't use real data": icon tile + text, tinted amber so it reads as a heads-up. */
+.privacy-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    border-color: color-mix(in srgb, var(--at) 35%, var(--card));
+    background: color-mix(in srgb, var(--at) 7%, var(--card));
+}
+
+/* Title right above its one-line message (same as .profile-card-head). */
+.privacy-notice-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.privacy-card {
+    gap: 16px;
+}
+
+/* The label | explanation rows, in one bordered box with dividers (like .summary-list). */
+.privacy-facts {
+    margin: 0;
+    border: 1px solid var(--divider);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.privacy-fact {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 16px;
+    padding: 12px 16px;
+}
+
+.privacy-fact + .privacy-fact {
+    border-top: 1px solid var(--divider);
+}
+
+.privacy-fact dt {
+    font-weight: 600;
+}
+
+/* Browsers indent a dd by 40px; the grid column does the lining up instead. */
+.privacy-fact dd {
+    margin: 0;
+}
+
 /* ---------- Filters (Projects and Tasks pages: Filters panel and chips) ---------- */
 /* A <details> like .task-card-menu: the summary is the button, the body pops up under it. */
 .filter-panel {
@@ -3520,6 +3584,12 @@ a.filter-chip:hover .filter-chip-remove {
     .input-inline, select.input.input-inline {
         width: 100%;
         min-width: 0;
+    }
+
+    /* Label above its explanation, so the text isn't squeezed into a thin column. */
+    .privacy-fact {
+        grid-template-columns: 1fr;
+        gap: 2px;
     }
 
     .toasts {

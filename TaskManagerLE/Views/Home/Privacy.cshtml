@@ -2,10 +2,44 @@
     ViewData["Title"] = "Privacy policy";
 }
 
-<header class="page-header">
-    <div>
-        <h1>@ViewData["Title"]</h1>
-    </div>
-</header>
+<div class="privacy-page">
+    <header class="page-header">
+        <div class="stack tight">
+            <h1>@ViewData["Title"]</h1>
+            <p class="muted">TaskManagerLE is a portfolio project. It runs locally or on a test server, not as a public service.</p>
+        </div>
+    </header>
 
-<p>Use this page to detail your site's privacy policy.</p>
+    @* Amber, like the "unsaved changes" dot: a heads-up, not an error. *@
+    <section class="card privacy-notice" aria-labelledby="privacy-notice-title">
+        <span class="icon-tile is-sm is-amber" aria-hidden="true">
+            <partial name="_WarningIcon" model="20" />
+        </span>
+        <div class="privacy-notice-text">
+            <h2 id="privacy-notice-title">Please don't use real personal data</h2>
+            <p class="muted">Sign up with a made-up username and email. Data on this site can be reset at any time.</p>
+        </div>
+    </section>
+
+    <section class="card stack privacy-card" aria-labelledby="privacy-stores-title">
+        <h2 id="privacy-stores-title">What the app stores</h2>
+
+        @* A description list (dl): each dt is a label and the dd after it is its explanation. *@
+        <dl class="privacy-facts">
+            <div class="privacy-fact">
+                <dt>Account</dt>
+                <dd class="muted">Username, email and password. The password is saved as a one-way hash, never as plain text.</dd>
+            </div>
+            <div class="privacy-fact">
+                <dt>Your work</dt>
+                <dd class="muted">The projects and tasks you create. Only your account can see them.</dd>
+            </div>
+            <div class="privacy-fact">
+                <dt>Cookies</dt>
+                <dd class="muted">Only the ones needed to keep you signed in, protect forms and show one-time messages. No tracking.</dd>
+            </div>
+        </dl>
+
+        <p class="muted small">Nothing is sold, shared or used for ads. The Inter font loads from Google Fonts.</p>
+    </section>
+</div>
