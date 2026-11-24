@@ -190,7 +190,7 @@ button {
     gap: 12px;
 }
 
-/* Tighter stack for a title right above its message (confirm dialogs). */
+/* Tighter stack for a title right above its message (page headers). */
 .stack.tight {
     gap: 8px;
 }
@@ -2244,19 +2244,60 @@ dialog.modal::backdrop {
 .confirm {
     display: flex;
     flex-direction: column;
-    gap: 20px;
-    padding: 28px;
+    gap: 16px;
+    padding: 24px;
+}
+
+/* Icon tile, title + message, and the X in one row, so the title sits at eye level. */
+.confirm-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.confirm-header .icon-tile {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+}
+
+/* Pull the X up and right so it sits near the corner but keeps its full 44px hit area. */
+.confirm-header .icon-btn {
+    margin: -12px -12px 0 0;
+    color: var(--muted);
+}
+
+.confirm-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
 }
 
 /* Heading of a confirm dialog ("Move to Trash?"). */
 .confirm-title {
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 700;
+    line-height: 1.3;
 }
 
-/* The item's name inside the muted question text. */
-.confirm-name {
-    color: var(--text);
+/* "You can restore it ..." under the summary box. .is-warning: the action can't be undone. */
+.confirm-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.confirm-note > svg {
+    flex: none;
+}
+
+.confirm-note.is-warning {
+    color: var(--rt);
     font-weight: 600;
 }
 
@@ -2294,6 +2335,11 @@ dialog.modal::backdrop {
     --tile: var(--pt);
 }
 
+/* Neutral grey tile, for an icon that labels something rather than warns (the confirm summary box). */
+.icon-tile.is-muted {
+    --tile: var(--muted);
+}
+
 /* Small tile in a table row (Trash: project / task icon next to the name). */
 .icon-tile.is-sm {
     flex: none;
@@ -2325,7 +2371,7 @@ dialog.modal::backdrop {
 .summary-panel {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     padding: 12px 14px;
     border: 1px solid var(--divider);
     border-radius: 12px;
@@ -2338,17 +2384,34 @@ dialog.modal::backdrop {
     color: var(--muted);
 }
 
-/* Item name in a .summary-panel; takes the free space and may shrink. */
-.summary-name {
-    font-weight: 600;
+/* Name with the detail under it in a .summary-panel; takes the free space and may shrink. */
+.summary-text {
     flex: 1;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
 }
 
-/* Extra info at the end of a .summary-panel (e.g. "3 tasks"). */
+/* A long name ends in "..." instead of wrapping or pushing the detail out. */
+.summary-name,
+.summary-detail {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.summary-name {
+    font-weight: 600;
+}
+
+/* Extra info under the name (e.g. "3 of 5 tasks done"). Hidden when the form gave none. */
 .summary-detail {
     color: var(--muted);
     font-size: 13px;
+}
+
+.summary-detail:empty {
+    display: none;
 }
 
 /* A .summary-panel with several lines, one per count (the Empty Trash dialog):
@@ -2401,16 +2464,28 @@ dialog.modal::backdrop {
     width: min(420px, calc(100% - 32px));
 }
 
+/* --tile is the toast's colour: the icon, the action button and the countdown bar all use it. */
 .toast {
+    --tile: var(--gt);
+    position: relative; /* for the countdown bar */
+    overflow: hidden; /* keeps the bar inside the rounded corners */
     display: flex;
-    align-items: center;
+    align-items: flex-start; /* a two-line message grows downwards; icon and buttons stay on the title line */
     gap: 12px;
-    padding: 14px 8px 14px 16px;
+    padding: 14px 8px 14px 14px;
     background: var(--card);
     border: 1px solid var(--divider);
     border-radius: var(--radius);
     box-shadow: var(--shadow-pop);
-    animation: toast-in .2s ease-out; /* turned off by the prefers-reduced-motion rule below */
+    animation: toast-in .22s cubic-bezier(.2, .8, .2, 1); /* turned off by the prefers-reduced-motion rule below */
+}
+
+.toast-info {
+    --tile: var(--bt);
+}
+
+.toast-error {
+    --tile: var(--rt);
 }
 
 .toast-icon {
@@ -2420,46 +2495,86 @@ dialog.modal::backdrop {
     display: grid;
     place-items: center;
     flex: none;
-    color: var(--tile, var(--gt));
-    background: color-mix(in srgb, var(--tile, var(--gt)) 16%, transparent);
-}
-
-.toast-error .toast-icon {
-    --tile: var(--rt);
-}
-
-.toast-info .toast-icon {
-    --tile: var(--bt);
+    color: var(--tile);
+    background: color-mix(in srgb, var(--tile) 16%, transparent);
 }
 
 .toast-body {
     flex: 1;
     min-width: 0;
+    padding-top: 6px; /* centres the 20px title line on the 32px icon */
 }
 
 .toast-title {
     font-weight: 600;
+    line-height: 20px;
 }
 
+/* At most two lines, so a long item name can't make the toast tall. */
+.toast-message {
+    margin-top: 2px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+}
+
+/* Undo / Retry: a small tinted button in the toast's colour, so it reads as a button, not a link. */
 .toast-action {
-    height: 36px;
-    color: var(--bt);
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border-color: color-mix(in srgb, var(--tile) 45%, transparent);
+    background: color-mix(in srgb, var(--tile) 10%, transparent);
+    color: var(--tile);
+    font-size: 13.5px;
 }
 
-.toast-error .toast-action {
-    color: var(--rt);
+.toast-action:hover {
+    background: color-mix(in srgb, var(--tile) 18%, transparent);
 }
 
 .toast-close {
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
     color: var(--muted);
+}
+
+.toast-close:hover {
+    color: var(--text);
+}
+
+/* Time left before the toast closes. site.js sets animation-duration to match its timer. */
+.toast-bar {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 3px;
+    background: color-mix(in srgb, var(--tile) 70%, transparent);
+    transform-origin: left;
+    animation: toast-countdown linear forwards;
+}
+
+/* Same moments site.js pauses its timer. */
+.toast:hover .toast-bar,
+.toast:focus-within .toast-bar {
+    animation-play-state: paused;
 }
 
 @keyframes toast-in {
     from {
         opacity: 0;
-        transform: translateY(8px);
+        transform: translateY(10px) scale(.98);
+    }
+}
+
+/* scaleX instead of width: the browser can animate it without re-laying out the toast. */
+@keyframes toast-countdown {
+    to {
+        transform: scaleX(0);
     }
 }
 
@@ -3084,5 +3199,10 @@ a.filter-chip:hover .filter-chip-remove {
     * {
         transition: none !important;
         animation: none !important;
+    }
+
+    /* Without its animation the bar would just sit there full, so hide it. The timer still runs. */
+    .toast-bar {
+        display: none;
     }
 }

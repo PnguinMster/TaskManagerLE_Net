@@ -1,22 +1,24 @@
 @* "Nothing matches your filters" box. Starts hidden; site.js shows it when the search/filters
-   hide every item, and the button clears them. *@
+   hide every item, and the button clears them. site.js (describeNoResults) also fills in the
+   parts marked data-no-results-*: the search in the title, what is hiding the items, and the button text. *@
 @model NoResultsViewModel
 
 <section id="@Model.Id" class="card card-dashed empty-state" role="status" hidden>
     <div class="icon-tile is-lg" aria-hidden="true">
-        @* A magnifying glass: "searched, found nothing" (same icon as the search box in the design). *@
+        @* A magnifying glass with an x: "searched, found nothing". *@
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
              stroke="currentColor" stroke-width="2"
              stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="7"></circle>
-            <path d="M21 21l-4.3-4.3"></path>
+            <path d="M21 21l-4.3-4.3M8.5 8.5l5 5M13.5 8.5l-5 5"></path>
         </svg>
     </div>
 
-    <h2>@Model.Title</h2>
-    <p class="muted">@Model.Message</p>
+    @* Title is the fallback when there is no search (filters only). *@
+    <h2 data-no-results-title data-default-title="@Model.Title">@Model.Title</h2>
+    <p class="muted"><span data-no-results-summary></span> @Model.Message</p>
 
     <div class="row wrap center">
-        <button type="button" class="btn btn-lg" @Model.ClearButtonAttribute>Clear filters</button>
+        <button type="button" class="btn btn-primary" data-no-results-clear @Model.ClearButtonAttribute>Clear filters</button>
     </div>
 </section>

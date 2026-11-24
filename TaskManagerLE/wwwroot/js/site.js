@@ -307,7 +307,11 @@ function setUpTrashFilters() {
         // Clear all only makes sense while something is narrowing the list.
         if (clearAllButton) clearAllButton.hidden = activeFilter === "all" && searchText === "";
 
-        showResultCount({ items, noun: "item", summary, noResults, resultsElement: table });
+        showResultCount({
+            items, noun: "item", summary, noResults, resultsElement: table,
+            searchText: search.value.trim(),
+            filterCount: activeFilter === "all" ? 0 : 1 // the Projects / Tasks tab
+        });
     }
 
     // aria-pressed marks the chosen tab; the CSS (.view-tab[aria-pressed="true"]) draws its underline.
@@ -507,16 +511,23 @@ function setUpRowMenus() {
 // showToast({ kind, title, message, actionLabel, onAction })
 //   kind:        "success" (green), "info" (blue) or "error" (rose)
 //   actionLabel: optional button text, e.g. "Undo" or "Retry"; onAction runs when it is clicked.
-// Toasts close after 5 seconds (paused while hovered or focused). At most 3 are shown;
-// a 4th pushes out the oldest.
+// How long a toast stays: 5 seconds, 8 when it has an action (Undo needs time to react), and errors
+// stay until dismissed so a Retry can't vanish. The bar along the bottom shows the time left, and the
+// countdown pauses while the toast is hovered or focused. At most 3 are shown; a 4th pushes out the oldest.
 const MAX_TOASTS = 3;
 const TOAST_DURATION_MS = 5000;
+const TOAST_WITH_ACTION_DURATION_MS = 8000;
 
 const TOAST_ICONS = {
     success: '<path d="M5 12l5 5 9-10"></path>',
-    info: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"></path>',
-    error: '<path d="M12 8v5M12 17h.01"></path><circle cx="12" cy="12" r="9"></circle>'
+    info: '<circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path>',
+    error: '<path d="M12 8v5M12 16h.01"></path><circle cx="12" cy="12" r="9"></circle>'
 };
+
+function toastDuration(kind, hasAction) {
+    if (kind === "error") return null; // stays until dismissed
+    return hasAction ? TOAST_WITH_ACTION_DURATION_MS : TOAST_DURATION_MS;
+}
 
 function showToast({ kind = "success", title, message, actionLabel, onAction }) {
     const container = document.getElementById("toasts");
@@ -547,11 +558,12 @@ function showToast({ kind = "success", title, message, actionLabel, onAction }) 
             <p class="toast-title"></p>
             <p class="muted small toast-message"></p>
         </div>
-        <button type="button" class="btn btn-text toast-action"></button>
+        <button type="button" class="btn toast-action"></button>
         <button type="button" class="icon-btn borderless toast-close" aria-label="Dismiss notification">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                  stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
-        </button>`;
+        </button>
+        <span class="toast-bar" aria-hidden="true"></span>`;
 
     toast.querySelector(".toast-title").textContent = title;
 
@@ -559,8 +571,9 @@ function showToast({ kind = "success", title, message, actionLabel, onAction }) 
     if (message) messageElement.textContent = message;
     else messageElement.remove();
 
+    const hasAction = Boolean(actionLabel && onAction);
     const actionButton = toast.querySelector(".toast-action");
-    if (actionLabel && onAction) {
+    if (hasAction) {
         actionButton.textContent = actionLabel;
         actionButton.addEventListener("click", () => {
             dismiss();
@@ -572,22 +585,56 @@ function showToast({ kind = "success", title, message, actionLabel, onAction }) 
 
     toast.querySelector(".toast-close").addEventListener("click", dismiss);
 
-    // Pause while the user is reading or about to click, so the toast can't vanish under the cursor.
+    const duration = toastDuration(kind, hasAction);
+    const bar = toast.querySelector(".toast-bar");
     let timer;
-    const startTimer = () => { timer = setTimeout(dismiss, TOAST_DURATION_MS); };
-    const stopTimer = () => clearTimeout(timer);
-    toast.addEventListener("mouseenter", stopTimer);
-    toast.addEventListener("mouseleave", startTimer);
-    toast.addEventListener("focusin", stopTimer);
-    toast.addEventListener("focusout", startTimer);
+
+    if (duration === null) {
+        bar.remove();
+    } else {
+        // The bar is a CSS animation of the same length; the CSS pauses it on :hover and :focus-within,
+        // the same moments the timer below pauses, so the two stay in step.
+        bar.style.animationDuration = `${duration}ms`;
+
+        // Pause while the user is reading or about to click, so the toast can't vanish under the cursor.
+        // The timer keeps what's left (not a fresh 5 seconds) so it matches the bar when it resumes.
+        // Hover and focus are tracked apart: tabbing out while the mouse is still on the toast keeps it paused.
+        let remaining = duration;
+        let startedAt = 0;
+        let hovered = false;
+        let focused = false;
+
+        const updateTimer = () => {
+            const shouldRun = !hovered && !focused;
+            if (shouldRun && timer === undefined) {
+                startedAt = Date.now();
+                timer = setTimeout(dismiss, remaining);
+            } else if (!shouldRun && timer !== undefined) {
+                clearTimeout(timer);
+                timer = undefined;
+                remaining -= Date.now() - startedAt;
+            }
+        };
+
+        toast.addEventListener("mouseenter", () => { hovered = true; updateTimer(); });
+        toast.addEventListener("mouseleave", () => { hovered = false; updateTimer(); });
+        toast.addEventListener("focusin", () => { focused = true; updateTimer(); });
+        // Moving focus from Undo to the close button fires focusout then focusin; relatedTarget is where
+        // focus went, so only count it as leaving when that's outside the toast.
+        toast.addEventListener("focusout", event => {
+            focused = toast.contains(event.relatedTarget);
+            updateTimer();
+        });
+
+        updateTimer();
+    }
 
     function dismiss() {
-        stopTimer();
+        clearTimeout(timer);
         toast.remove();
     }
 
     container.append(toast);
-    startTimer();
 }
 
 // When a dialog closes, move the toast stack back to the page so open toasts don't disappear
@@ -788,13 +835,50 @@ function makeFilterChip(filter, onRemove) {
 
 // After a filter change on Projects, Tasks or Trash: writes "Showing X of Y <noun>s", shows the
 // _NoResults box when nothing is left, and hides resultsElement (a table) if one is given.
+// searchText (as typed) and filterCount say what is narrowing the list, for the box's wording.
 // Returns how many items are shown.
-function showResultCount({ items, noun, summary, noResults, resultsElement = null }) {
+function showResultCount({ items, noun, summary, noResults, resultsElement = null, searchText = "", filterCount = 0 }) {
     const shown = items.filter(item => !item.hidden).length;
     if (resultsElement) resultsElement.hidden = shown === 0;
     noResults.hidden = shown > 0;
     summary.textContent = `Showing ${shown} of ${items.length} ${noun}s`;
+    if (shown === 0) describeNoResults(noResults, { noun, total: items.length, searchText, filterCount });
     return shown;
+}
+
+// Fills in the _NoResults box so it says what is hiding everything:
+//   title:   No tasks match "quarterly"            (with a search; otherwise the page's own title)
+//   summary: Your search and 2 filters are hiding all 24 tasks.
+//   button:  Clear search and filters / Clear search / Clear filters
+// textContent (not innerHTML), so a search like <b> is shown as typed, never read as HTML.
+function describeNoResults(noResults, { noun, total, searchText, filterCount }) {
+    const title = noResults.querySelector("[data-no-results-title]");
+    const summary = noResults.querySelector("[data-no-results-summary]");
+    const clearButton = noResults.querySelector("[data-no-results-clear]");
+    if (!title || !summary || !clearButton) return;
+
+    const hasSearch = searchText !== "";
+    const hasFilters = filterCount > 0;
+    const filters = filterCount === 1 ? "1 filter" : `${filterCount} filters`;
+    const everything = total === 1 ? `your only ${noun}` : `all ${total} ${noun}s`;
+
+    title.textContent = hasSearch ? `No ${noun}s match “${searchText}”` : title.dataset.defaultTitle;
+
+    if (hasSearch && hasFilters) {
+        summary.textContent = `Your search and ${filters} are hiding ${everything}.`;
+        clearButton.textContent = "Clear search and filters";
+    } else if (hasSearch) {
+        summary.textContent = `Your search is hiding ${everything}.`;
+        clearButton.textContent = "Clear search";
+    } else if (hasFilters) {
+        summary.textContent = `${filterCount === 1 ? "1 filter is" : `${filters} are`} hiding ${everything}.`;
+        clearButton.textContent = "Clear filters";
+    } else {
+        // Nothing changed from the default view, which can still be empty (e.g. every task is done and the
+        // default shows open ones). There's no count worth stating, so only the page's own message shows.
+        summary.textContent = "";
+        clearButton.textContent = "Clear filters";
+    }
 }
 
 // The Due filter on the Projects and Tasks pages. "group" is the server's lowercase DueGroup
@@ -939,9 +1023,14 @@ function setUpFilters({
 
         applyOrder(orderSelect.value);
         highlightQuickView();
-        renderChips(activeFilters());
+        const filters = activeFilters();
+        renderChips(filters);
 
-        const shown = showResultCount({ items: countedItems, noun, summary: shownSummary, noResults, resultsElement });
+        const shown = showResultCount({
+            items: countedItems, noun, summary: shownSummary, noResults, resultsElement,
+            searchText: searchBox.value.trim(),
+            filterCount: filters.length + serverFilters
+        });
         closeButton.textContent = shown === 1 ? `Show 1 ${noun}` : `Show ${shown} ${noun}s`;
 
         const saved = { statuses, due, order: orderSelect.value, search: searchBox.value };

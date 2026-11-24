@@ -59,17 +59,22 @@
    written out here because it needs a count breakdown, a checkbox and a real form (the browser posts
    it, no site.js submit). The button stays disabled until the checkbox is ticked (see
    setUpEmptyTrashDialog in site.js). *@
-<dialog id="empty-trash-dialog" class="modal modal-sm" role="alertdialog" aria-labelledby="empty-trash-title">
+<dialog id="empty-trash-dialog" class="modal modal-sm" role="alertdialog"
+        aria-labelledby="empty-trash-title" aria-describedby="empty-trash-message">
     @* The form tag helper adds the anti-forgery token for us. *@
     <form asp-controller="Trash" asp-action="EmptyTrash" method="post" class="confirm">
-        <div class="icon-tile is-rose">
-            <partial name="_WarningIcon" model="24" />
-        </div>
-        <div class="stack tight">
-            <h2 id="empty-trash-title" class="confirm-title">Empty Trash permanently?</h2>
-            <p class="muted">
-                Everything below is deleted for good. You won't be able to restore any of it.
-            </p>
+        <div class="confirm-header">
+            <div class="icon-tile is-rose">
+                <partial name="_WarningIcon" model="22" />
+            </div>
+            <div class="confirm-text">
+                <h2 id="empty-trash-title" class="confirm-title">Empty Trash permanently?</h2>
+                <p class="muted" id="empty-trash-message">
+                    Everything below is deleted for good. You won't be able to restore any of it.
+                </p>
+            </div>
+            @* type="button" inside, so the X closes the dialog without submitting the form. *@
+            <partial name="_ModalCloseButton" />
         </div>
 
         @* What will be deleted, written by the server (the counts are already in the model, so
@@ -102,7 +107,8 @@
         </ul>
 
         <label class="filter-check">
-            <input type="checkbox" class="checkbox" id="empty-trash-check" name="confirmed" value="true" />
+            @* autofocus: showModal() would otherwise focus the X, the first button. *@
+            <input type="checkbox" class="checkbox" id="empty-trash-check" name="confirmed" value="true" autofocus />
             <span>I understand this can't be undone</span>
         </label>
         <div class="actions">
@@ -120,10 +126,12 @@
     {
         IdPrefix = "confirm-purge",
         Title = "Delete forever?",
-        Message = "will be permanently deleted. This cannot be undone.",
+        Message = "It's removed for good, along with anything inside it.",
+        Note = "This can't be undone.",
         ConfirmLabel = "Delete forever",
         ConfirmButtonClass = "btn-danger",
-        SummaryIconPartial = "_FolderIcon"
+        SummaryIconPartial = "_FolderIcon",
+        IsPermanent = true
     };
 }
 <partial name="_ConfirmDialog" model="purgeDialog" />

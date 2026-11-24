@@ -4,28 +4,42 @@
    The "Empty Trash" dialog (Trash/Index) copies this markup and classes, so keep the two in step. *@
 @model ConfirmDialogViewModel
 
-<dialog id="@(Model.IdPrefix)-dialog" class="modal modal-sm" role="alertdialog" aria-labelledby="@(Model.IdPrefix)-title">
+<dialog id="@(Model.IdPrefix)-dialog" class="modal modal-sm" role="alertdialog"
+        aria-labelledby="@(Model.IdPrefix)-title" aria-describedby="@(Model.IdPrefix)-message">
     <div class="confirm">
-        <div class="icon-tile is-rose">
-            <partial name="_TrashIcon" model="24" />
+        <div class="confirm-header">
+            <div class="icon-tile is-rose">
+                <partial name="_TrashIcon" model="22" />
+            </div>
+            <div class="confirm-text">
+                <h2 id="@(Model.IdPrefix)-title" class="confirm-title">@Model.Title</h2>
+                <p class="muted" id="@(Model.IdPrefix)-message">@Model.Message</p>
+            </div>
+            <partial name="_ModalCloseButton" />
         </div>
-        <div class="stack tight">
-            <h2 id="@(Model.IdPrefix)-title" class="confirm-title">@Model.Title</h2>
-            <p class="muted">
-                <b class="confirm-name" data-confirm-name></b>
-                @Model.Message
-            </p>
-        </div>
+
         <div class="summary-panel">
-            <span class="muted summary-icon">
-                <partial name="@Model.SummaryIconPartial" model="14" />
+            <span class="icon-tile is-sm is-muted">
+                <partial name="@Model.SummaryIconPartial" model="16" />
             </span>
-            <span class="summary-name" data-confirm-name></span>
-            <span class="muted summary-detail" id="@(Model.IdPrefix)-detail"></span>
+            <span class="summary-text">
+                <span class="summary-name" data-confirm-name></span>
+                <span class="summary-detail" id="@(Model.IdPrefix)-detail"></span>
+            </span>
         </div>
+
+        <p class="confirm-note @(Model.IsPermanent ? "is-warning" : "")">
+            <partial name="@(Model.IsPermanent ? "_WarningIcon" : "_RestoreIcon")" model="14" />
+            @Model.Note
+        </p>
+
         <div class="actions">
-            <button type="button" class="btn" id="@(Model.IdPrefix)-cancel">Cancel</button>
-            <button type="button" class="btn @Model.ConfirmButtonClass" id="@(Model.IdPrefix)-ok">@Model.ConfirmLabel</button>
+            @* autofocus: showModal() would otherwise focus the first button, which is now the X. *@
+            <button type="button" class="btn" id="@(Model.IdPrefix)-cancel" autofocus>Cancel</button>
+            <button type="button" class="btn @Model.ConfirmButtonClass" id="@(Model.IdPrefix)-ok">
+                <partial name="_TrashIcon" model="16" />
+                @Model.ConfirmLabel
+            </button>
         </div>
     </div>
 </dialog>
