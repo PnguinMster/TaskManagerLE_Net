@@ -6,8 +6,11 @@ namespace TaskManagerLE.ViewModels;
 public class TaskListViewModel
 {
     public int TotalTaskCount { get; init; }
-    public int ProjectCount { get; init; }
     public bool ShowArchived { get; init; }
+
+    // True when the list is empty only because archived projects are hidden, so the empty state can offer
+    // "Include archived projects" (the toolbar, which normally holds it, isn't shown without tasks).
+    public bool HasArchivedTasks { get; init; }
 
     public IReadOnlyList<TaskListItemViewModel> Tasks { get; init; } = [];
 }

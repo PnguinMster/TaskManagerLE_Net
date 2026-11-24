@@ -77,16 +77,17 @@ public class TaskService(ApplicationDbContext context, TimeProvider timeProvider
             })
             .ToListAsync();
 
-        int projectCount = await context.ProjectItems
-            .AsNoTracking()
+        // Only asked when the list came back empty with archived projects hidden: the one case where the
+        // answer changes the page, so the usual page load doesn't pay for an extra query.
+        bool hasArchivedTasks = tasks.Count == 0 && !showArchived && await context.TaskItems
             .VisibleTo(userId, isAdmin)
-            .CountAsync(p => showArchived || p.Status != ProjectStatus.Archived);
+            .AnyAsync(t => t.Project.Status == ProjectStatus.Archived);
 
         return new TaskListViewModel
         {
             TotalTaskCount = tasks.Count,
-            ProjectCount = projectCount,
             ShowArchived = showArchived,
+            HasArchivedTasks = hasArchivedTasks,
             Tasks = tasks
         };
     }

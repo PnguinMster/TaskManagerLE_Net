@@ -67,8 +67,8 @@
 }
 
 @* page-header-plain drops the header's bottom line: the quick-view tabs below draw their own (same as Projects).
-   The toolbar is always shown, even with no tasks: "Include archived projects" may be the way to bring some back. *@
-<header class="page-header page-header-plain">
+   With no tasks there is no toolbar (nothing to filter), so the header keeps its line, as on Projects. *@
+<header class="page-header @(Model.Tasks.Count > 0 ? "page-header-plain" : "")">
     <div class="stack tight">
         <h1>Tasks</h1>
         <p class="muted">
@@ -83,7 +83,10 @@
 
 @* Filters run in the browser: see setUpTaskFilters in site.js, which finds every control by its data-task-*
    attribute. Same layout and classes as the Projects toolbar, so both pages look and work alike:
-   1. quick views as tabs  2. search, Filters and Group by  3. the result count and chips. *@
+   1. quick views as tabs  2. search, Filters and Group by  3. the result count and chips.
+   Only with tasks: setUpTaskFilters needs the task table, which isn't drawn for an empty list, so these
+   controls would do nothing. The empty state below offers "Include archived projects" instead when it helps. *@
+@if (Model.Tasks.Count > 0) {
 <div class="list-toolbar">
     <div class="view-tabs" role="group" aria-label="Quick views">
         @foreach (var view in quickViews) {
@@ -246,6 +249,7 @@
         </button>
     </div>
 </div>
+}
 
 @{
     // The open tasks are grouped by DueGroup; finished ones go under Done or Cancelled instead.
@@ -300,10 +304,30 @@
             <partial name="_TaskIcon" model="28" />
         </div>
 
-        <h2>Create your first task</h2>
+        @* Three cases:
+           1. Every task is in an archived project, which this page hides by default: say so, and offer the
+              same switch as the Filters panel's "Include archived projects" (the toolbar isn't shown here).
+           2. No tasks, but a project to put one in.
+           3. No projects: a task has to belong to one, so send the user to make a project first. *@
+        @if (Model.HasArchivedTasks) {
+            <h2>No tasks in active projects</h2>
 
-        @* A task has to belong to a project, so without one, send the user to make a project first. *@
-        @if (hasProjects) {
+            <p class="muted">
+                All your tasks are in archived projects, which this page hides.
+            </p>
+
+            <div class="row wrap center">
+                <a asp-controller="Task" asp-action="Index" asp-route-showArchived="true" class="btn">
+                    Include archived projects
+                </a>
+                <button type="button" class="btn btn-primary" data-open-modal="create-task-modal">
+                    + New task
+                </button>
+            </div>
+        }
+        else if (hasProjects) {
+            <h2>Create your first task</h2>
+
             <p class="muted">
                 Tasks from all your projects show up here, grouped by when they're due.
             </p>
@@ -313,6 +337,8 @@
             </button>
         }
         else {
+            <h2>Create your first task</h2>
+
             <p class="muted">
                 Tasks live inside projects. Create a project first, then add tasks to it.
             </p>
