@@ -13,15 +13,25 @@
         </svg>
     </div>
 
-    <span class="badge badge-blue">Error @statusCode</span>
-
-    <h1>Something went wrong</h1>
-
-    <p class="muted">
-        We couldn't complete that request. Please go back and try again.
-    </p>
+    <div class="error-heading">
+        @* Without a code the badge would read "Error " with nothing after it. *@
+        <span class="badge badge-blue">@(statusCode is null ? "Error" : $"Error {statusCode}")</span>
+        <h1>We couldn’t complete that request</h1>
+        <p class="muted">
+            Something about that request wasn’t right. Please go back and try again.
+        </p>
+    </div>
 
     <div class="row wrap error-actions">
-        <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-lg">Go to Home</a>
+        @* These errors usually come from a form, so going back to it is the main way out. *@
+        <button type="button" class="btn btn-primary btn-lg" data-history-back>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 12H5M12 19l-7-7 7-7"></path>
+            </svg>
+            Go back
+        </button>
+
+        <a asp-controller="Home" asp-action="Index" class="btn btn-lg">Go to Home</a>
     </div>
 </div>

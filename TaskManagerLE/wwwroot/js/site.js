@@ -843,6 +843,34 @@ function setUpHistoryBack() {
     });
 }
 
+// <button data-copy="text"> copies that text to the clipboard (the 500 page's error reference). Its
+// <span data-copy-label> reads "Copied" for 2 seconds, then "Copy" again. navigator.clipboard only
+// works on HTTPS or localhost; if it fails, the label says so and the text can still be selected by hand.
+function setUpCopyButtons() {
+    document.addEventListener("click", async event => {
+        const button = event.target.closest?.("[data-copy]");
+        if (!button) return;
+
+        const label = button.querySelector("[data-copy-label]");
+        let copied = true;
+        try {
+            await navigator.clipboard.writeText(button.dataset.copy);
+        } catch {
+            copied = false;
+        }
+
+        label.textContent = copied ? "Copied" : "Couldn’t copy";
+        button.classList.toggle("is-copied", copied);
+
+        // A second click restarts the 2 seconds instead of stacking timers.
+        clearTimeout(button.copyResetTimer);
+        button.copyResetTimer = setTimeout(() => {
+            label.textContent = "Copy";
+            button.classList.remove("is-copied");
+        }, 2000);
+    });
+}
+
 // A board lane's "+ Add task" button (<button data-add-task-status="1">) opens the create-task modal
 // with Status already set to that lane's status. The number is the TaskStatus enum value, which is
 // also what the Status <select> options use. The header's "New task" button has no attribute, so it
@@ -1374,6 +1402,7 @@ setUpPasswordFields();
 setUpModalButtons();
 setUpSubmitOnChange();
 setUpHistoryBack();
+setUpCopyButtons();
 setUpAddTaskButtons();
 setUpProjectFilters();
 setUpTaskFilters();

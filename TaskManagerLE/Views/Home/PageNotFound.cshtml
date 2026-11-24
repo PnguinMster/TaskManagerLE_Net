@@ -12,16 +12,19 @@
         </svg>
     </div>
 
-    <span class="badge badge-blue">Error 404</span>
-
-    <h1>Page not found</h1>
-
-    <p class="muted">
-        We could not find the page you were looking for. It may have been moved, or the link might be wrong.
-    </p>
+    <div class="error-heading">
+        <span class="badge badge-blue">Error 404</span>
+        <h1>Page not found</h1>
+        <p class="muted">
+            We could not find the page you were looking for. It may have been moved, or the link might be wrong.
+        </p>
+    </div>
 
     @if (!string.IsNullOrEmpty(originalPath)) {
-        <div class="code-box">@originalPath</div>
+        <div class="error-detail">
+            <span class="muted small">Page you tried to open</span>
+            <code class="code-box">@originalPath</code>
+        </div>
     }
 
     <div class="row wrap error-actions">

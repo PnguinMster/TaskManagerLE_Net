@@ -10,27 +10,59 @@
         <partial name="_WarningIcon" model="38" />
     </div>
 
-    <span class="badge badge-rose">Error 500</span>
-
-    <h1>Something went wrong</h1>
-
-    <p class="muted">
-        An unexpected error occurred on our side. Please try again in a moment.
-    </p>
+    <div class="error-heading">
+        <span class="badge badge-rose">Error 500</span>
+        <h1>Something went wrong</h1>
+        <p class="muted">
+            An unexpected error occurred on our side.
+            @* Only a failed form post can have lost changes; a failed page load had nothing to save. *@
+            @if (failedOnPost) {
+                <text>Your changes may not have been saved.</text>
+            }
+            Please try again in a moment.
+        </p>
+    </div>
 
     @if (!string.IsNullOrEmpty(reference)) {
-        <div class="code-box">Reference: @reference</div>
+        <div class="error-detail">
+            <span class="muted small" id="error-reference-label">Error reference</span>
+            <div class="code-box has-copy">
+                <code>@reference</code>
+                @* setUpCopyButtons in site.js copies data-copy and swaps the label to "Copied". *@
+                <button type="button" class="copy-button" data-copy="@reference" aria-describedby="error-reference-label">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="9" y="9" width="12" height="12" rx="2"></rect>
+                        <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"></path>
+                    </svg>
+                    <span data-copy-label aria-live="polite">Copy</span>
+                </button>
+            </div>
+            <span class="muted small">If this keeps happening, include this reference when you report it.</span>
+        </div>
     }
 
     <div class="row wrap error-actions">
         @if (failedOnPost) {
             @* Back to the form: browsers usually restore what was typed, and nothing is resubmitted automatically. *@
-            <button type="button" class="btn btn-primary btn-lg" data-history-back>Go back</button>
+            <button type="button" class="btn btn-primary btn-lg" data-history-back>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 12H5M12 19l-7-7 7-7"></path>
+                </svg>
+                Go back
+            </button>
         }
         else {
             @* A link (GET) rather than a reload, so nothing is ever resubmitted. *@
             <a href="@(string.IsNullOrEmpty(failedPath) ? Url.Action("Index", "Home") : failedPath)"
-               class="btn btn-primary btn-lg">Try again</a>
+               class="btn btn-primary btn-lg">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"></path>
+                </svg>
+                Try again
+            </a>
         }
 
         <a asp-controller="Home" asp-action="Index" class="btn btn-lg">Go to Home</a>

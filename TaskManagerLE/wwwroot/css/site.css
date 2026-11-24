@@ -2597,31 +2597,111 @@ dialog.modal::backdrop {
     font-weight: 700;
 }
 
+/* Error pages (403, 404, 500, other statuses): one centred card with the icon, the heading group,
+   an optional detail box, and the buttons under a divider. Uses the same colours as .card. */
 .error-page {
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    gap: 20px;
-    padding: 96px 0 0;
+    width: 100%;
+    max-width: 560px;
+    margin: 80px auto 0;
+    padding: 48px 40px 40px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
 }
 
-.error-page h1 {
-    font-size: 40px;
+/* Badge, heading and message sit close together so they read as one block. */
+.error-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-top: 24px;
 }
 
-.error-page p {
-    max-width: 480px;
+.error-heading h1 {
+    font-size: 36px;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
+.error-heading p {
+    max-width: 440px;
     font-size: 16px;
+    line-height: 1.6;
 }
 
-/* Button row on the 403/404/500 pages (used with "row wrap"). */
+/* Label + box under the message (the 404 path, the 500 reference). */
+.error-detail {
+    width: 100%;
+    max-width: 440px;
+    margin-top: 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.error-detail .code-box {
+    width: 100%;
+}
+
+/* 403 page: "Signed in as" and "Page you tried to open" as two rows of one box. */
+.error-facts {
+    width: 100%;
+    max-width: 440px;
+    margin: 28px 0 0;
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-sm);
+    background: var(--pill);
+    text-align: left;
+}
+
+.error-facts > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px 16px;
+    padding: 12px 14px;
+}
+
+.error-facts > div + div {
+    border-top: 1px solid var(--divider);
+}
+
+.error-facts dt {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.error-facts dd {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.error-facts code {
+    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 400;
+    color: var(--muted);
+}
+
+/* Button row on the error pages (used with "row wrap"), under a divider line. */
 .error-actions {
     justify-content: center;
-    margin-top: 8px;
+    width: 100%;
+    margin-top: 32px;
+    padding-top: 28px;
+    border-top: 1px solid var(--divider);
 }
 
 .code-box {
+    display: block;
     font: 13px ui-monospace, SFMono-Regular, Menlo, monospace;
     color: var(--muted);
     padding: 10px 14px;
@@ -2629,6 +2709,44 @@ dialog.modal::backdrop {
     border-radius: var(--radius-sm);
     background: var(--pill);
     overflow-wrap: anywhere; /* a long blocked path wraps instead of widening the page */
+}
+
+/* The 500 page's reference: the code on the left, a Copy button inside the box on the right. */
+.code-box.has-copy {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 4px 4px 14px;
+}
+
+.code-box.has-copy code {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+}
+
+.copy-button {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--bt);
+    font: 600 13px var(--font);
+    cursor: pointer;
+}
+
+.copy-button:hover {
+    background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+/* Set by setUpCopyButtons for 2 seconds after a successful copy. */
+.copy-button.is-copied {
+    color: var(--gt);
 }
 
 .auth-card {
@@ -3391,7 +3509,12 @@ a.filter-chip:hover .filter-chip-remove {
     }
 
     .error-page {
-        padding-top: 48px;
+        margin-top: 24px;
+        padding: 32px 20px 24px;
+    }
+
+    .error-heading h1 {
+        font-size: 30px;
     }
 
     .input-inline, select.input.input-inline {

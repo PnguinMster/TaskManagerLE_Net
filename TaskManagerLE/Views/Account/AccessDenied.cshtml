@@ -2,6 +2,7 @@
     ViewData["Title"] = "Access denied";
     var blockedPath = ViewData["BlockedPath"] as string;
     var isSignedIn = User.Identity?.IsAuthenticated == true;
+    var hasPath = !string.IsNullOrEmpty(blockedPath);
 }
 
 <div class="error-page">
@@ -13,25 +14,32 @@
         </svg>
     </div>
 
-    <span class="badge badge-amber">Error 403</span>
+    <div class="error-heading">
+        <span class="badge badge-amber">Error 403</span>
+        <h1>Access denied</h1>
+        <p class="muted">
+            You don’t have permission to view this page. It may belong to another account.
+        </p>
+    </div>
 
-    <h1>Access denied</h1>
+    @if (isSignedIn || hasPath) {
+        <dl class="error-facts">
+            @* The visitor's own name from their own login cookie (the navbar shows it too), so it helps them spot
+               being on the wrong account without revealing anything. Never name who owns the blocked page. *@
+            @if (isSignedIn) {
+                <div>
+                    <dt>Signed in as</dt>
+                    <dd>@User.Identity!.Name</dd>
+                </div>
+            }
 
-    <p class="muted">
-        You don’t have permission to view this page. It may belong to another account.
-    </p>
-
-    @* The visitor's own name from their own login cookie (the navbar shows it too), so it helps them spot
-       being on the wrong account without revealing anything. Never name who owns the blocked page. *@
-    @if (isSignedIn) {
-        <p class="muted small">You’re signed in as <strong>@User.Identity!.Name</strong>.</p>
-    }
-
-    @if (!string.IsNullOrEmpty(blockedPath)) {
-        <div class="stack tight center">
-            <span class="muted small">Page you tried to open</span>
-            <code class="code-box">@blockedPath</code>
-        </div>
+            @if (hasPath) {
+                <div>
+                    <dt>Page you tried to open</dt>
+                    <dd><code>@blockedPath</code></dd>
+                </div>
+            }
+        </dl>
     }
 
     <div class="row wrap error-actions">
@@ -41,7 +49,13 @@
             @* Logout is a POST with an anti-forgery token, so this has to be a form, not a link. *@
             <form asp-controller="Account" asp-action="Logout" method="post">
                 <input type="hidden" name="returnUrl" value="@Url.Action("Login", "Account")" />
-                <button type="submit" class="btn btn-lg">Log in with another account</button>
+                <button type="submit" class="btn btn-lg">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"></path>
+                    </svg>
+                    Log in with another account
+                </button>
             </form>
         }
         else {
