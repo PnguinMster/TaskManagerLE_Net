@@ -46,9 +46,11 @@
         <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-lg">Go to Home</a>
 
         @if (isSignedIn) {
-            @* Logout is a POST with an anti-forgery token, so this has to be a form, not a link. *@
+            @* Logout is a POST with an anti-forgery token, so this has to be a form, not a link. It logs out,
+               then goes to Login with the blocked page as its returnUrl, so the other account lands on that page.
+               Url.Action leaves returnUrl out when blockedPath is null. *@
             <form asp-controller="Account" asp-action="Logout" method="post">
-                <input type="hidden" name="returnUrl" value="@Url.Action("Login", "Account")" />
+                <input type="hidden" name="returnUrl" value="@Url.Action("Login", "Account", new { returnUrl = blockedPath })" />
                 <button type="submit" class="btn btn-lg">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -59,7 +61,7 @@
             </form>
         }
         else {
-            <a asp-controller="Account" asp-action="Login" class="btn btn-lg">Log in</a>
+            <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@blockedPath" class="btn btn-lg">Log in</a>
         }
     </div>
 </div>

@@ -16,6 +16,9 @@
 
     <form asp-controller="Account" asp-action="Login" method="post" data-check-required novalidate>
         <partial name="_FormErrors" />
+        @* Where to go after logging in (LoginViewModel.ReturnUrl). Kept in the model, not the form's
+           action URL, so a failed attempt re-shows the form with it still in place. *@
+        <input asp-for="ReturnUrl" type="hidden" />
 
         <div class="field">
             <label asp-for="UsernameOrEmail"></label>

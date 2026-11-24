@@ -22,12 +22,13 @@ public class AccountController(
 {
     [HttpGet]
     [AllowAnonymous]
-    public IActionResult Login()
+    public IActionResult Login(string? returnUrl = null)
     {
+        // Already signed in (e.g. a second tab): go straight where the login was meant to lead.
         if (User.Identity?.IsAuthenticated == true)
-            return RedirectToAction(nameof(HomeController.Index), "Home");
+            return this.RedirectToLocal(returnUrl, RedirectToAction(nameof(HomeController.Index), "Home"));
 
-        return View(new LoginViewModel());
+        return View(new LoginViewModel { ReturnUrl = returnUrl });
     }
 
     [HttpPost]
@@ -52,7 +53,7 @@ public class AccountController(
         var result = await signInManager.PasswordSignInAsync(user.UserName!, model.Password, model.RememberMe, lockoutOnFailure: true);
 
         if (result.Succeeded)
-            return RedirectToAction(nameof(HomeController.Index), "Home");
+            return this.RedirectToLocal(model.ReturnUrl, RedirectToAction(nameof(HomeController.Index), "Home"));
 
         // Same message for a wrong username and a wrong password, so the form doesn't reveal which accounts exist.
         var errorMessage = result.IsLockedOut

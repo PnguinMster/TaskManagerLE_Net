@@ -14,4 +14,10 @@ public class LoginViewModel
 
     [Display(Name = "Remember me")]
     public bool RememberMe { get; set; }
+
+    // The page to go to after logging in: the ?ReturnUrl= the cookie handler adds when it sends a signed-out
+    // visitor here (see LoginPath in Program.cs). A hidden field in the form keeps it through a failed attempt.
+    // AccountController only follows it when it's local (RedirectToLocal), so a crafted link can't
+    // send the user to another site.
+    public string? ReturnUrl { get; set; }
 }
