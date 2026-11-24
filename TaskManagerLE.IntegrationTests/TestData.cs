@@ -34,13 +34,25 @@ public static class TestData
         return await userManager.CheckPasswordAsync(user, password);
     }
 
+    // The user as saved now, e.g. to check an email or username after a Profile change.
+    public static async Task<ApplicationUser> FindUserAsync(this TestAppFactory factory, string userId)
+    {
+        using IServiceScope scope = factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        return await userManager.FindByIdAsync(userId)
+            ?? throw new InvalidOperationException($"User {userId} not found.");
+    }
+
     private static async Task<ApplicationUser> CreateUserCoreAsync(
         this TestAppFactory factory, string name, string? password)
     {
         using IServiceScope scope = factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
-        string userName = $"{name}_{Guid.NewGuid():N}";
+        // 12 hex characters of a Guid are plenty to stay unique, and keep the name within the app's
+        // 30-character limit (UserConstraints), so forms like Profile accept it when it's posted back.
+        string userName = $"{name}_{Guid.NewGuid().ToString("N")[..12]}";
         var user = new ApplicationUser { UserName = userName, Email = $"{userName}@example.com" };
         IdentityResult result = password is null
             ? await userManager.CreateAsync(user)
