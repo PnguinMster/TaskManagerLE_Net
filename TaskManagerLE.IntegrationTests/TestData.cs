@@ -14,17 +14,29 @@ public static class TestData
 {
     // Users are real rows because ProjectItem.OwnerId is a foreign key to the users table.
     // The Guid keeps names unique across tests sharing the database.
-    public static async Task<string> CreateUserAsync(this TestAppFactory factory, string name)
+    public static async Task<string> CreateUserAsync(this TestAppFactory factory, string name) =>
+        (await factory.CreateUserCoreAsync(name, password: null)).Id;
+
+    // For tests that go through the real login form (AccountController.Login), which needs a password
+    // and the username or email to type in. The password must pass the rules in Program.cs.
+    public static async Task<ApplicationUser> CreateUserWithPasswordAsync(
+        this TestAppFactory factory, string name, string password) =>
+        await factory.CreateUserCoreAsync(name, password);
+
+    private static async Task<ApplicationUser> CreateUserCoreAsync(
+        this TestAppFactory factory, string name, string? password)
     {
         using IServiceScope scope = factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
         string userName = $"{name}_{Guid.NewGuid():N}";
         var user = new ApplicationUser { UserName = userName, Email = $"{userName}@example.com" };
-        IdentityResult result = await userManager.CreateAsync(user);
+        IdentityResult result = password is null
+            ? await userManager.CreateAsync(user)
+            : await userManager.CreateAsync(user, password);
         Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Description)));
 
-        return user.Id;
+        return user;
     }
 
     // Planning is what a new ProjectItem gets anyway (the enum's 0 value); pass e.g. Archived to test status rules.
