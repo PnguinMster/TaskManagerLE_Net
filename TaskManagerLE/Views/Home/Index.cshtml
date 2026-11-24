@@ -37,22 +37,24 @@
     @* Each card links to its list. The dot ties the number to its badge colour; only Overdue
        gets a coloured number and border, and only when something is actually overdue. *@
     <section class="grid-kpi" aria-label="Project and task statistics">
-        <a class="card kpi-card" asp-controller="Project" asp-action="Index">
-            <span class="kpi-label"><span class="kpi-dot is-blue" aria-hidden="true"></span>Projects in progress<span class="kpi-arrow" aria-hidden="true">→</span></span>
-            <span class="kpi-value">@Model.ActiveProjectCount</span>
+        @* Each card opens the list on the quick view that shows the same items: asp-route-view adds ?view=,
+           which setUpFilters in site.js reads. The values are the quick views' Keys in Project/Index and Task/Index. *@
+        <a class="card kpi-card" asp-controller="Project" asp-action="Index" asp-route-view="open">
+            <span class="kpi-label"><span class="kpi-dot is-blue" aria-hidden="true"></span>Open projects<span class="kpi-arrow" aria-hidden="true">→</span></span>
+            <span class="kpi-value">@Model.OpenProjectCount</span>
         </a>
 
-        <a class="card kpi-card" asp-controller="Task" asp-action="Index">
+        <a class="card kpi-card" asp-controller="Task" asp-action="Index" asp-route-view="open">
             <span class="kpi-label"><span class="kpi-dot is-muted" aria-hidden="true"></span>Pending tasks<span class="kpi-arrow" aria-hidden="true">→</span></span>
             <span class="kpi-value">@Model.PendingTaskCount</span>
         </a>
 
-        <a class="card kpi-card @(hasOverdue ? "is-alert" : "")" asp-controller="Task" asp-action="Index">
+        <a class="card kpi-card @(hasOverdue ? "is-alert" : "")" asp-controller="Task" asp-action="Index" asp-route-view="overdue">
             <span class="kpi-label"><span class="kpi-dot is-rose" aria-hidden="true"></span>Overdue tasks<span class="kpi-arrow" aria-hidden="true">→</span></span>
             <span class="kpi-value @(hasOverdue ? "text-rose" : "")">@Model.OverdueTaskCount</span>
         </a>
 
-        <a class="card kpi-card" asp-controller="Project" asp-action="Index">
+        <a class="card kpi-card" asp-controller="Project" asp-action="Index" asp-route-view="completed">
             <span class="kpi-label"><span class="kpi-dot is-green" aria-hidden="true"></span>Completed projects<span class="kpi-arrow" aria-hidden="true">→</span></span>
             <span class="kpi-value">@Model.CompletedProjectCount</span>
         </a>

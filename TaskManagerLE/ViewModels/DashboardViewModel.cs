@@ -7,7 +7,8 @@ public class DashboardViewModel
     // Any status, archived included. RecentProjects can't answer this, since it leaves archived ones out.
     public bool HasAnyProjects { get; init; }
 
-    public int ActiveProjectCount { get; init; }
+    // Not finished (ProjectStatusExtensions.IsFinished): what the Projects page's "Open" view shows.
+    public int OpenProjectCount { get; init; }
     public int PendingTaskCount { get; init; }
     public int OverdueTaskCount { get; init; }
     public int DueTodayTaskCount { get; init; }

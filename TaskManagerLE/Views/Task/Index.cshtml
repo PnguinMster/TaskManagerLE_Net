@@ -37,14 +37,15 @@
 
     // Quick views are presets for the Filters panel: clicking one ticks these statuses, picks this
     // due range and clears Priority and Project. site.js highlights the view that matches the panel.
-    // The due values match the Due radio buttons below.
+    // The due values match the Due radio buttons below. Key is what a link puts in ?view= to open the
+    // page on that view (the dashboard's stat cards), so changing one means updating those links too.
     var quickViews = new[]
     {
-        (Label: "Open", Statuses: openStatusKeys, Due: "any", Count: openTasks.Count),
-        (Label: "Overdue", Statuses: openStatusKeys, Due: "overdue", Count: overdueCount),
-        (Label: "Due soon", Statuses: openStatusKeys, Due: "week", Count: dueSoonCount),
-        (Label: "In review", Statuses: StatusKey(TaskStatus.Review), Due: "any", Count: Model.Tasks.Count(t => t.Status == TaskStatus.Review)),
-        (Label: "Done", Statuses: StatusKey(TaskStatus.Done), Due: "any", Count: Model.Tasks.Count(t => t.Status == TaskStatus.Done))
+        (Key: "open", Label: "Open", Statuses: openStatusKeys, Due: "any", Count: openTasks.Count),
+        (Key: "overdue", Label: "Overdue", Statuses: openStatusKeys, Due: "overdue", Count: overdueCount),
+        (Key: "due-soon", Label: "Due soon", Statuses: openStatusKeys, Due: "week", Count: dueSoonCount),
+        (Key: "review", Label: "In review", Statuses: StatusKey(TaskStatus.Review), Due: "any", Count: Model.Tasks.Count(t => t.Status == TaskStatus.Review)),
+        (Key: "done", Label: "Done", Statuses: StatusKey(TaskStatus.Done), Due: "any", Count: Model.Tasks.Count(t => t.Status == TaskStatus.Done))
     };
 
     // Same options as the Projects page. "week" = today or the next 7 days.
@@ -89,6 +90,7 @@
             <button type="button"
                     class="view-tab"
                     data-task-view
+                    data-view-key="@view.Key"
                     data-view-statuses="@view.Statuses"
                     data-view-due="@view.Due"
                     aria-pressed="false">

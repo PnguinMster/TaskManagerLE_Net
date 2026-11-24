@@ -1036,7 +1036,8 @@ function matchesDueGroup(group, due) {
 // below only add what differs between the two pages.
 //
 // The markup uses the page's prefix ("project" or "task") for everything that belongs to that page:
-//   data-<prefix>-view                    a quick view button (data-view-statuses / data-view-due = its preset)
+//   data-<prefix>-view                    a quick view button (data-view-statuses / data-view-due = its preset,
+//                                         data-view-key = its name in ?view= links)
 //   data-<prefix>-status-option           a Status checkbox
 //   data-<prefix>-due-option              a Due radio button
 //   data-<prefix>-search                  the search box
@@ -1178,11 +1179,16 @@ function setUpFilters({
         saveFilters(FILTERS_KEY, saved);
     }
 
+    // Ticks a quick view's preset in the panel. Used by the tab clicks and by ?view= links (below).
+    function selectQuickView(button) {
+        setChecked(statusBoxes, button.dataset.viewStatuses.split(","));
+        clearOptionalGroups();
+        setDue(button.dataset.viewDue);
+    }
+
     viewButtons.forEach(button => {
         button.addEventListener("click", () => {
-            setChecked(statusBoxes, button.dataset.viewStatuses.split(","));
-            clearOptionalGroups();
-            setDue(button.dataset.viewDue);
+            selectQuickView(button);
             applyFilters();
         });
     });
@@ -1221,6 +1227,22 @@ function setUpFilters({
     if (dueRadios.some(radio => radio.value === saved.due)) setDue(saved.due);
     restoreControl(orderSelect, saved.order);
     restoreControl(searchBox, saved.search);
+
+    // A link can open the page on one quick view: ?view=<its data-view-key>, e.g. the dashboard's
+    // "Overdue tasks" card links to /Task?view=overdue. That wins over the saved filters (the user just
+    // asked for that view) and clears the search, which could otherwise hide the very items they came for.
+    // The parameter is then taken out of the address bar (replaceState, so no new history entry), so a reload,
+    // e.g. after ticking a task, keeps whatever the user changes next instead of going back to this view.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("view")) {
+        const linkedView = viewButtons.find(button => button.dataset.viewKey === url.searchParams.get("view"));
+        if (linkedView) {
+            selectQuickView(linkedView);
+            searchBox.value = "";
+        }
+        url.searchParams.delete("view");
+        history.replaceState(history.state, "", url);
+    }
 
     applyFilters();
 }

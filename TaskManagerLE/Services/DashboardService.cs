@@ -74,7 +74,8 @@ public class DashboardService(ApplicationDbContext context, TimeProvider timePro
         return new DashboardViewModel
         {
             HasAnyProjects = projectCounts.Sum(c => c.Count) > 0,
-            ActiveProjectCount = projectCounts.FirstOrDefault(c => c.Status == ProjectStatus.Active)?.Count ?? 0,
+            // In memory (projectCounts is already a list), so IsFinished works here; EF couldn't translate it.
+            OpenProjectCount = projectCounts.Where(c => !c.Status.IsFinished()).Sum(c => c.Count),
             CompletedProjectCount = projectCounts.FirstOrDefault(c => c.Status == ProjectStatus.Completed)?.Count ?? 0,
             PendingTaskCount = pendingTasks,
             OverdueTaskCount = overdueTasks,

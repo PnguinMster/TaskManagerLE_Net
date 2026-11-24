@@ -39,14 +39,15 @@
 
     // Quick views are presets for the Filters panel, like on the Tasks page: clicking one ticks these
     // statuses and picks this due option. The due values match the Due radio buttons below.
+    // Key is what a link puts in ?view= to open the page on that view (the dashboard's stat cards).
     var quickViews = new[]
     {
-        (Label: "Open", Statuses: openStatusKeys, Due: "any", Count: openProjects.Count),
-        (Label: "Overdue", Statuses: openStatusKeys, Due: "overdue", Count: overdueCount),
-        (Label: "Due soon", Statuses: openStatusKeys, Due: "week", Count: dueSoonCount),
-        (Label: "Completed", Statuses: StatusKey(ProjectStatus.Completed), Due: "any",
+        (Key: "open", Label: "Open", Statuses: openStatusKeys, Due: "any", Count: openProjects.Count),
+        (Key: "overdue", Label: "Overdue", Statuses: openStatusKeys, Due: "overdue", Count: overdueCount),
+        (Key: "due-soon", Label: "Due soon", Statuses: openStatusKeys, Due: "week", Count: dueSoonCount),
+        (Key: "completed", Label: "Completed", Statuses: StatusKey(ProjectStatus.Completed), Due: "any",
             Count: Model.Count(p => p.Status == ProjectStatus.Completed)),
-        (Label: "Archived", Statuses: StatusKey(ProjectStatus.Archived), Due: "any",
+        (Key: "archived", Label: "Archived", Statuses: StatusKey(ProjectStatus.Archived), Due: "any",
             Count: Model.Count(p => p.Status == ProjectStatus.Archived))
     };
 
@@ -103,6 +104,7 @@ else {
                 <button type="button"
                         class="view-tab"
                         data-project-view
+                        data-view-key="@view.Key"
                         data-view-statuses="@view.Statuses"
                         data-view-due="@view.Due"
                         aria-pressed="false">
