@@ -1,6 +1,10 @@
 
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+
+    // "page" marks the link to the current section for screen readers (and the CSS styles it).
+    // Null leaves the aria-current attribute off the other links.
+    string? CurrentPage(string controller) => currentController == controller ? "page" : null;
 }
 
 <!DOCTYPE html>
@@ -16,7 +20,10 @@
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
-<header>
+@* Hidden until a keyboard user presses Tab, so they can jump past the navbar. *@
+<a class="skip-link" href="#main-content">Skip to content</a>
+
+<header class="site-header">
     <nav class="navbar" aria-label="Main navigation">
         <a class="brand" asp-controller="Home" asp-action="Index">
             <span class="brand-mark">
@@ -28,36 +35,73 @@
 
         @if (User.Identity?.IsAuthenticated == true) {
             <div class="nav-links">
-                <a class="nav-link @(currentController == "Home" ? "is-active" : "")"
-                   asp-controller="Home" asp-action="Index">Home</a>
-                <a class="nav-link @(currentController == "Project" ? "is-active" : "")"
-                   asp-controller="Project" asp-action="Index">Projects</a>
-                <a class="nav-link @(currentController == "Task" ? "is-active" : "")"
-                   asp-controller="Task" asp-action="Index">Tasks</a>
-                <a class="nav-link @(currentController == "Trash" ? "is-active" : "")"
-                   asp-controller="Trash" asp-action="Index">Trash</a>
+                <a class="nav-link" aria-current="@CurrentPage("Home")"
+                   asp-controller="Home" asp-action="Index">
+                    <partial name="_HomeIcon" model="16" />
+                    Home
+                </a>
+                <a class="nav-link" aria-current="@CurrentPage("Project")"
+                   asp-controller="Project" asp-action="Index">
+                    <partial name="_FolderIcon" model="16" />
+                    Projects
+                </a>
+                <a class="nav-link" aria-current="@CurrentPage("Task")"
+                   asp-controller="Task" asp-action="Index">
+                    <partial name="_TaskIcon" model="16" />
+                    Tasks
+                </a>
+                <a class="nav-link" aria-current="@CurrentPage("Trash")"
+                   asp-controller="Trash" asp-action="Index">
+                    <partial name="_TrashIcon" model="16" />
+                    Trash
+                </a>
             </div>
         }
 
         <div class="nav-actions">
+            @* Shows the theme you'd switch TO: a sun in dark mode, a moon in light mode (CSS picks one). *@
             <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle light and dark theme">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                     stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9"></circle>
-                    <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"></path>
+                <svg class="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4"></circle>
+                    <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+                </svg>
+                <svg class="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
                 </svg>
             </button>
+            @if (User.Identity?.IsAuthenticated == true) {
+                <span class="nav-divider" aria-hidden="true"></span>
+            }
             <partial name="_LoginPartial" />
         </div>
     </nav>
 </header>
 
-<main class="container">
+<main class="container" id="main-content">
     @RenderBody()
 </main>
 
-<footer class="container row">
-    <p class="muted small">&copy; @TimeProvider.GetLocalNow().Year TaskManagerLE</p>
+<footer class="site-footer">
+    <div class="site-footer-inner">
+        <p class="site-footer-copy">
+            <span class="brand-mark brand-mark-sm" aria-hidden="true">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"
+                     stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg>
+            </span>
+            &copy; @TimeProvider.GetLocalNow().Year TaskManagerLE
+        </p>
+        <nav class="site-footer-links" aria-label="Footer">
+            <a asp-controller="Home" asp-action="Privacy">Privacy</a>
+            @* "#top" is special in HTML: it always scrolls to the top of the page, no id needed. *@
+            <a href="#top">
+                Back to top
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                     stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"></path></svg>
+            </a>
+        </nav>
+    </div>
 </footer>
 
 @* Move-to-Trash confirmations, opened for forms with data-confirm-trash (projects)
