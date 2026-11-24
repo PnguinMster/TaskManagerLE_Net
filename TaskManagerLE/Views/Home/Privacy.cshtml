@@ -32,7 +32,9 @@
             </div>
             <div class="privacy-fact">
                 <dt>Your work</dt>
-                <dd class="muted">The projects and tasks you create. Only your account can see them.</dd>
+                @* Admins see and manage everyone's projects, tasks and Trash (VisibleTo in OwnershipQueryExtensions),
+                   so "only you" would be untrue. Keep this in step if that rule changes. *@
+                <dd class="muted">The projects and tasks you create. Other users can't see them; the site's administrators can.</dd>
             </div>
             <div class="privacy-fact">
                 <dt>Cookies</dt>
