@@ -63,6 +63,32 @@ function setUpThemeToggle() {
     });
 }
 
+// The phone menu button in the header (_Layout). Under 760px the CSS hides .nav-links until it has
+// .is-open; on wider screens the button is hidden and the class does nothing. aria-expanded tells screen
+// readers whether the menu is open. A click outside the menu or Esc closes it, like the account menu.
+function setUpNavMenu() {
+    const button = document.querySelector("[data-nav-menu-toggle]");
+    const links = document.getElementById("nav-links");
+    if (!button || !links) return;
+
+    function setOpen(open) {
+        links.classList.toggle("is-open", open);
+        button.setAttribute("aria-expanded", String(open));
+    }
+
+    button.addEventListener("click", () => setOpen(!links.classList.contains("is-open")));
+
+    document.addEventListener("click", event => {
+        if (!button.contains(event.target) && !links.contains(event.target)) setOpen(false);
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.key !== "Escape" || !links.classList.contains("is-open")) return;
+        setOpen(false);
+        button.focus();
+    });
+}
+
 // Projects page: the grid/list buttons. The inline script at the bottom of Project/Index applies the
 // saved choice before the first paint; this keeps the buttons working and saves new choices.
 function setUpProjectViewToggle() {
@@ -1390,6 +1416,7 @@ function setUpTaskFilters() {
 }
 
 setUpThemeToggle();
+setUpNavMenu();
 setUpProjectViewToggle();
 setUpModalForms();
 setUpModalFieldHelpers(); // after setUpModalForms, so the due hints see the browser's today

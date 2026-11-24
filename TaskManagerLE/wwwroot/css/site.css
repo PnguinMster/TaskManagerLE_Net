@@ -388,6 +388,11 @@ button {
     border: 0;
 }
 
+/* The phone menu button (_Layout). After .icon-btn so this display wins; the Responsive section shows it. */
+.nav-menu-toggle {
+    display: none;
+}
+
 .avatar {
     width: 32px;
     height: 32px;
@@ -3527,6 +3532,15 @@ a.filter-chip:hover .filter-chip-remove {
         padding: 8px;
         background: var(--card);
         border-bottom: 1px solid var(--border);
+    }
+
+    /* Opened by the menu button (setUpNavMenu in site.js). */
+    .nav-links.is-open {
+        display: flex;
+    }
+
+    .nav-menu-toggle {
+        display: grid;
     }
 
     .nav-link {
