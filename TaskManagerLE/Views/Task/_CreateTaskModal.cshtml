@@ -1,5 +1,10 @@
 @model TaskItemCreateViewModel
 
+@{
+    // Own ids for the fields, so they don't clash with the edit modals on the same page (see _UpdateTaskModal).
+    string FieldId(string field) => $"create-task-{field}";
+}
+
 <dialog id="create-task-modal"
         class="modal"
         aria-labelledby="create-task-title">
@@ -16,10 +21,10 @@
         <div class="modal-body">
             <div class="field">
                 <div class="row between">
-                    <label asp-for="Name"></label>
+                    <label asp-for="Name" for="@FieldId("Name")"></label>
                     <span class="field-hint" data-char-count="Name">0 / @ItemConstraints.NameMaxLength</span>
                 </div>
-                <input asp-for="Name" class="input"
+                <input asp-for="Name" id="@FieldId("Name")" class="input"
                        placeholder="e.g. Draft the project brief"
                        maxlength="@ItemConstraints.NameMaxLength"
                        autocomplete="off" />
@@ -28,13 +33,13 @@
 
             <div class="field">
                 <div class="row between">
-                    <label asp-for="Description"></label>
+                    <label asp-for="Description" for="@FieldId("Description")"></label>
                     <span class="field-hint">
                         Optional ·
                         <span data-char-count="Description">0 / @ItemConstraints.DescriptionMaxLength</span>
                     </span>
                 </div>
-                <textarea asp-for="Description" class="input"
+                <textarea asp-for="Description" id="@FieldId("Description")" class="input"
                           placeholder="Add details for this task"
                           maxlength="@ItemConstraints.DescriptionMaxLength"></textarea>
                 <span asp-validation-for="Description" class="field-error"></span>
@@ -42,9 +47,9 @@
 
             <div class="field-grid">
                 <div class="field">
-                    <label asp-for="ProjectId"></label>
+                    <label asp-for="ProjectId" for="@FieldId("ProjectId")"></label>
                     @* The select tag helper marks the <option> whose value matches ProjectId as selected. *@
-                    <select asp-for="ProjectId" class="input">
+                    <select asp-for="ProjectId" id="@FieldId("ProjectId")" class="input">
                         @foreach (ProjectCardViewModel project in
                                       (IReadOnlyList<ProjectCardViewModel>)ViewData["AvailableProjects"]!) {
                             <option value="@project.Id">@project.Name</option>
@@ -54,10 +59,10 @@
                 </div>
 
                 <div class="field">
-                    <label asp-for="Status"></label>
+                    <label asp-for="Status" for="@FieldId("Status")"></label>
                     @* data-dot-value is the enum's number, the same value the <option>s use. *@
                     <div class="select-dot" data-dot="task-status" data-dot-value="@((int)Model.Status)">
-                        <select asp-for="Status"
+                        <select asp-for="Status" id="@FieldId("Status")"
                                 asp-items="Html.GetEnumSelectList<TaskStatus>()"
                                 class="input"></select>
                     </div>
@@ -67,9 +72,9 @@
 
             <div class="field-grid">
                 <div class="field">
-                    <label asp-for="Priority"></label>
+                    <label asp-for="Priority" for="@FieldId("Priority")"></label>
                     <div class="select-dot" data-dot="priority" data-dot-value="@((int)Model.Priority)">
-                        <select asp-for="Priority"
+                        <select asp-for="Priority" id="@FieldId("Priority")"
                                 asp-items="Html.GetEnumSelectList<TaskPriority>()"
                                 class="input"></select>
                     </div>
@@ -78,10 +83,10 @@
 
                 <div class="field">
                     <div class="row between">
-                        <label asp-for="DueDate"></label>
+                        <label asp-for="DueDate" for="@FieldId("DueDate")"></label>
                         <span class="field-hint" data-due-hint="DueDate"></span>
                     </div>
-                    <input asp-for="DueDate" type="date" class="input" />
+                    <input asp-for="DueDate" id="@FieldId("DueDate")" type="date" class="input" />
                     <span asp-validation-for="DueDate" class="field-error"></span>
                 </div>
             </div>

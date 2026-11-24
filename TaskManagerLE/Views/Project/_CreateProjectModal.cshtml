@@ -1,5 +1,10 @@
 @model ProjectItemCreateViewModel
 
+@{
+    // Own ids for the fields, like the other modals (see _UpdateTaskModal), so a modal added to this page later can't clash.
+    string FieldId(string field) => $"create-project-{field}";
+}
+
 @* Same layout as _UpdateProjectModal, so the two stay easy to compare. Label text comes from [Display]
    on the view model (Name shows as "Title", DueDate as "Due date"). *@
 <dialog id="create-project-modal" class="modal"
@@ -18,10 +23,10 @@
         <div class="modal-body">
             <div class="field">
                 <div class="row between">
-                    <label asp-for="Name"></label>
+                    <label asp-for="Name" for="@FieldId("Name")"></label>
                     <span class="field-hint" data-char-count="Name">0 / @ItemConstraints.NameMaxLength</span>
                 </div>
-                <input asp-for="Name" class="input"
+                <input asp-for="Name" id="@FieldId("Name")" class="input"
                        placeholder="e.g. Website Redesign"
                        maxlength="@ItemConstraints.NameMaxLength"
                        autocomplete="off" />
@@ -30,13 +35,13 @@
 
             <div class="field">
                 <div class="row between">
-                    <label asp-for="Description"></label>
+                    <label asp-for="Description" for="@FieldId("Description")"></label>
                     <span class="field-hint">
                         Optional ·
                         <span data-char-count="Description">0 / @ItemConstraints.DescriptionMaxLength</span>
                     </span>
                 </div>
-                <textarea asp-for="Description" class="input"
+                <textarea asp-for="Description" id="@FieldId("Description")" class="input"
                           placeholder="What is this project about?"
                           maxlength="@ItemConstraints.DescriptionMaxLength"></textarea>
                 <span asp-validation-for="Description" class="field-error"></span>
@@ -44,10 +49,10 @@
 
             <div class="field-grid">
                 <div class="field">
-                    <label asp-for="Status"></label>
+                    <label asp-for="Status" for="@FieldId("Status")"></label>
                     @* data-dot-value is the enum's number, the same value the <option>s use. *@
                     <div class="select-dot" data-dot="project-status" data-dot-value="@((int)Model.Status)">
-                        <select asp-for="Status"
+                        <select asp-for="Status" id="@FieldId("Status")"
                                 asp-items="Html.GetEnumSelectList<ProjectStatus>()"
                                 class="input"></select>
                     </div>
@@ -56,10 +61,10 @@
 
                 <div class="field">
                     <div class="row between">
-                        <label asp-for="DueDate"></label>
+                        <label asp-for="DueDate" for="@FieldId("DueDate")"></label>
                         <span class="field-hint" data-due-hint="DueDate"></span>
                     </div>
-                    <input asp-for="DueDate" type="date" class="input" />
+                    <input asp-for="DueDate" id="@FieldId("DueDate")" type="date" class="input" />
                     <span asp-validation-for="DueDate" class="field-error"></span>
                 </div>
             </div>
