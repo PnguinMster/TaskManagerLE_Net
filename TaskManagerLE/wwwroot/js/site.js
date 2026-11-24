@@ -495,13 +495,14 @@ function setUpClickOutsideToClose() {
     });
 }
 
-// Tasks page: each row's "..." menu. The table scrolls sideways on small screens (.data-scroll has
-// overflow-x: auto), and a scroll container clips in both directions, so the menu of the last rows was
-// cut off at the bottom of the table. While open, the panel is position: fixed, placed from the
-// button's position on screen, which takes it out of the table's clipping. A fixed panel wouldn't move
-// with the page, so scrolling or resizing closes the menu instead.
+// The "..." menus inside a sideways scroller: each row on the Tasks page and each card on the project
+// board (Project/Detail). Both sit in a .data-scroll (overflow-x: auto), and a scroll container clips in
+// both directions, so the menu of the last row or the bottom card was cut off. While open, the panel is
+// position: fixed, placed from the button's position on screen, which takes it out of the clipping.
+// A fixed panel wouldn't move with the page, so scrolling or resizing closes the menu instead.
+// The project header's own "..." menu isn't in a .data-scroll, so it keeps its normal position.
 function setUpRowMenus() {
-    const menus = document.querySelectorAll("details.task-row-menu");
+    const menus = document.querySelectorAll(".data-scroll details.task-card-menu");
     if (menus.length === 0) return;
 
     const GAP = 4; // px between the button and the panel, same as the CSS (top: calc(100% + 4px))
