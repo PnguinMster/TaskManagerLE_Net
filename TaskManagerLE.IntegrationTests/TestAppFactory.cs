@@ -43,10 +43,13 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>
     }
 
     // A client whose requests are signed in as this user. Redirects aren't followed, so tests see them.
-    public HttpClient CreateClientFor(string userId)
+    // Pass a role (e.g. Roles.Admin) to sign the user in with that role too.
+    public HttpClient CreateClientFor(string userId, string? role = null)
     {
         HttpClient client = CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         client.DefaultRequestHeaders.Add(TestAuthHandler.UserIdHeader, userId);
+        if (role is not null)
+            client.DefaultRequestHeaders.Add(TestAuthHandler.RoleHeader, role);
         return client;
     }
 
