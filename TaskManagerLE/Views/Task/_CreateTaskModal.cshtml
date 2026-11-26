@@ -24,10 +24,11 @@
                     <label asp-for="Name" for="@FieldId("Name")"></label>
                     <span class="field-hint" data-char-count="Name">0 / @ItemConstraints.NameMaxLength</span>
                 </div>
+                @* autofocus: so Ctrl+Enter works right after opening (see _CreateProjectModal). *@
                 <input asp-for="Name" id="@FieldId("Name")" class="input"
                        placeholder="e.g. Draft the project brief"
                        maxlength="@ItemConstraints.NameMaxLength"
-                       autocomplete="off" />
+                       autocomplete="off" autofocus />
                 <span asp-validation-for="Name" class="field-error"></span>
             </div>
 

@@ -26,10 +26,12 @@
                     <label asp-for="Name" for="@FieldId("Name")"></label>
                     <span class="field-hint" data-char-count="Name">0 / @ItemConstraints.NameMaxLength</span>
                 </div>
+                @* autofocus: showModal() would otherwise focus the first button, the X in the header. That
+                   button is outside the form, so Ctrl+Enter there clicked it and closed the modal. *@
                 <input asp-for="Name" id="@FieldId("Name")" class="input"
                        placeholder="e.g. Website Redesign"
                        maxlength="@ItemConstraints.NameMaxLength"
-                       autocomplete="off" />
+                       autocomplete="off" autofocus />
                 <span asp-validation-for="Name" class="field-error"></span>
             </div>
 
