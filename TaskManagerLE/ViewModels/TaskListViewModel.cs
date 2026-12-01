@@ -5,7 +5,6 @@ namespace TaskManagerLE.ViewModels;
 
 public class TaskListViewModel
 {
-    public int TotalTaskCount { get; init; }
     public bool ShowArchived { get; init; }
 
     // True when the list is empty only because archived projects are hidden, so the empty state can offer

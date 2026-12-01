@@ -453,12 +453,10 @@ summary::-webkit-details-marker {
     background: var(--card-hover);
 }
 
+/* Long names are cut off with an ellipsis by .truncate in the markup (_LoginPartial). */
 .user-menu-trigger-name {
     font-weight: 500;
     max-width: 192px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .user-menu-chevron {
@@ -498,17 +496,11 @@ summary::-webkit-details-marker {
 }
 
 .user-menu-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     color: var(--text);
     /*font-weight: 600;*/
 }
 
 .user-menu-email {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     color: var(--muted);
     font-size: 13px;
 }

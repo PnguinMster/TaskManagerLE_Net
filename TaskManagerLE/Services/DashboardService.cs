@@ -12,7 +12,8 @@ public class DashboardService(ApplicationDbContext context, TimeProvider timePro
     private const int RecentProjectsLimit = 3;
     private const int UpcomingTasksLimit = 5;
 
-    // Always the signed-in user's own work, admins included (list pages show admins everything).
+    // Always the signed-in user's own work, admins included (list pages show admins everything),
+    // which is why every VisibleTo call here passes isAdmin: false.
     public async Task<DashboardViewModel> GetDashboardAsync(string userId)
     {
         DateOnly today = timeProvider.Today();
@@ -20,7 +21,7 @@ public class DashboardService(ApplicationDbContext context, TimeProvider timePro
         // Every status, archived included, so it also tells us whether the user has any projects at all.
         var projectCounts = await context.ProjectItems
             .AsNoTracking()
-            .Where(p => p.OwnerId == userId)
+            .VisibleTo(userId, isAdmin: false)
             .GroupBy(p => p.Status)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync();
@@ -28,8 +29,8 @@ public class DashboardService(ApplicationDbContext context, TimeProvider timePro
         // Archived projects are put away on purpose, so neither they nor their tasks show on the dashboard.
         IQueryable<TaskItem> openTasks = context.TaskItems
             .AsNoTracking()
+            .VisibleTo(userId, isAdmin: false)
             .Where(t =>
-                t.Project.OwnerId == userId &&
                 t.Project.Status != ProjectStatus.Archived &&
                 !TaskStatusExtensions.FinishedStatuses.Contains(t.Status));
 
@@ -41,7 +42,8 @@ public class DashboardService(ApplicationDbContext context, TimeProvider timePro
 
         List<DashboardProjectViewModel> recentProjects = await context.ProjectItems
             .AsNoTracking()
-            .Where(p => p.OwnerId == userId && p.Status != ProjectStatus.Archived)
+            .VisibleTo(userId, isAdmin: false)
+            .Where(p => p.Status != ProjectStatus.Archived)
             .OrderByDescending(p => p.UpdatedAtUtc)
             .Take(RecentProjectsLimit)
             .Select(p => new DashboardProjectViewModel

@@ -85,7 +85,6 @@ public class TaskService(ApplicationDbContext context, TimeProvider timeProvider
 
         return new TaskListViewModel
         {
-            TotalTaskCount = tasks.Count,
             ShowArchived = showArchived,
             HasArchivedTasks = hasArchivedTasks,
             Tasks = tasks

@@ -35,7 +35,7 @@
 
         <div class="actions">
             @* autofocus: showModal() would otherwise focus the first button, which is now the X. *@
-            <button type="button" class="btn" id="@(Model.IdPrefix)-cancel" autofocus>Cancel</button>
+            <button type="button" class="btn" data-close-modal autofocus>Cancel</button>
             <button type="button" class="btn @Model.ConfirmButtonClass" id="@(Model.IdPrefix)-ok">
                 <partial name="_TrashIcon" model="16" />
                 @Model.ConfirmLabel

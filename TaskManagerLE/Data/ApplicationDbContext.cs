@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using TaskManagerLE.Extensions;
 using TaskManagerLE.Models;
 
 namespace TaskManagerLE.Data;
@@ -21,7 +22,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        DateTime now = timeProvider.GetUtcNow().UtcDateTime;
+        DateTime now = timeProvider.UtcNow();
         foreach (var entityEntry in ChangeTracker.Entries<ItemBase>()) {
             if (entityEntry.State == EntityState.Added) {
                 entityEntry.Entity.CreatedAtUtc = now;

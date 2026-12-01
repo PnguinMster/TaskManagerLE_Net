@@ -33,7 +33,7 @@
     // Projects page: overdue and due soon are left out when they're 0, so it only mentions what needs attention.
     var headerParts = new List<string>
     {
-        Model.TotalTaskCount == 1 ? "1 task" : $"{Model.TotalTaskCount} tasks",
+        Model.Tasks.Count == 1 ? "1 task" : $"{Model.Tasks.Count} tasks",
         $"{openTasks.Count} open"
     };
     if (overdueCount > 0) headerParts.Add($"{overdueCount} overdue");
@@ -76,7 +76,7 @@
     <div class="stack tight">
         <h1>Tasks</h1>
         <p class="muted">
-            @(Model.TotalTaskCount == 0 ? "No tasks yet" : string.Join(" · ", headerParts))
+            @(Model.Tasks.Count == 0 ? "No tasks yet" : string.Join(" · ", headerParts))
         </p>
     </div>
 

@@ -47,7 +47,7 @@
                 </button>
             </form>
             @* The "…" says this opens a dialog first instead of acting right away. *@
-            <button type="button" class="btn btn-soft-danger" id="empty-trash-open">
+            <button type="button" class="btn btn-soft-danger" data-open-modal="empty-trash-dialog">
                 <partial name="_TrashIcon" model="16" />
                 Empty Trash…
             </button>
@@ -112,7 +112,7 @@
             <span>I understand this can't be undone</span>
         </label>
         <div class="actions">
-            <button type="button" class="btn" id="empty-trash-cancel">Cancel</button>
+            <button type="button" class="btn" data-close-modal>Cancel</button>
             <button type="submit" class="btn btn-danger" id="empty-trash-ok" disabled>Empty Trash</button>
         </div>
     </form>

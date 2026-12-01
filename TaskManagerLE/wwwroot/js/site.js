@@ -347,8 +347,8 @@ async function submitModalForm(form) {
 // The attribute's value fills every [data-confirm-name] in the dialog. Any of these forms can add
 // data-trash-detail="..." for the grey text in the summary row.
 //
-// name: the dialog's IdPrefix (see _ConfirmDialog). Its element ids are "<name>-dialog", "-detail", "-ok"
-// and "-cancel", and the forms it confirms carry data-<name>.
+// name: the dialog's IdPrefix (see _ConfirmDialog). Its element ids are "<name>-dialog", "-detail" and "-ok",
+// and the forms it confirms carry data-<name>. Cancel is a data-close-modal button (setUpModalButtons).
 function setUpConfirmDialog(name) {
     const dialog = document.getElementById(`${name}-dialog`);
     if (!dialog) return;
@@ -381,23 +381,20 @@ function setUpConfirmDialog(name) {
         form?.submit();
     });
 
-    document.getElementById(`${name}-cancel`).addEventListener("click", () => dialog.close());
     // Escape and clicking Cancel both end up here; forget the form either way.
     dialog.addEventListener("close", () => { pendingForm = null; });
 }
 
 // "Empty Trash" confirmation (Trash page only). The confirm button is disabled until the
 // checkbox is ticked, so a stray click can't hard delete everything.
+// Opening and Cancel are data-open-modal / data-close-modal buttons (setUpModalButtons), and the
+// counts in the dialog are written by the server (Trash/Index.cshtml), so only the lock is left here.
 function setUpEmptyTrashDialog() {
-    const openButton = document.getElementById("empty-trash-open");
     const dialog = document.getElementById("empty-trash-dialog");
-    if (!openButton || !dialog) return;
+    if (!dialog) return;
 
     const check = document.getElementById("empty-trash-check");
     const okButton = document.getElementById("empty-trash-ok");
-
-    // The counts in the dialog are written by the server (Trash/Index.cshtml), so opening is all that's left.
-    openButton.addEventListener("click", () => dialog.showModal());
 
     check.addEventListener("change", () => { okButton.disabled = !check.checked; });
 
@@ -407,7 +404,6 @@ function setUpEmptyTrashDialog() {
         okButton.disabled = true;
     });
 
-    document.getElementById("empty-trash-cancel").addEventListener("click", () => dialog.close());
     // No click handler for the confirm button: it is a submit button inside the dialog's form,
     // so the browser posts to TrashController.EmptyTrash once it is enabled.
 }
