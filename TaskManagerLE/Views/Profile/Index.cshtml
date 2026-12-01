@@ -110,24 +110,7 @@
                 <partial name="_PasswordToggle" model="confirmPasswordId" />
             </div>
             <span asp-validation-for="ChangePassword.ConfirmNewPassword" class="field-error"></span>
-            @* Same live match note as Register (site.js, setUpPasswordFields). *@
-            <div data-password-match="@newPasswordId" data-password-confirm="@confirmPasswordId" aria-live="polite">
-                <p class="field-note is-ok" data-match-ok hidden>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="12" r="9"></circle>
-                        <path d="m8 12 3 3 5-6"></path>
-                    </svg>
-                    Passwords match
-                </p>
-                <p class="field-note" data-match-not-yet hidden>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                         aria-hidden="true">
-                        <circle cx="12" cy="12" r="9"></circle>
-                    </svg>
-                    Passwords don’t match yet
-                </p>
-            </div>
+            <partial name="_PasswordMatch" model="new PasswordMatchViewModel(newPasswordId, confirmPasswordId)" />
         </div>
 
         <div class="row end">

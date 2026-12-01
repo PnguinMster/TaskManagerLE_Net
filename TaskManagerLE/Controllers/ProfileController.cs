@@ -17,6 +17,9 @@ public class ProfileController(
     IEmailSender emailSender,
     ILogger<ProfileController> logger) : Controller
 {
+    // Both forms check the current password themselves (before Identity does), so they share the wording.
+    private const string WrongCurrentPasswordMessage = "The current password is incorrect.";
+
     [HttpGet]
     public async Task<IActionResult> Index()
     {
@@ -40,7 +43,7 @@ public class ProfileController(
 
         var passwordValid = await userManager.CheckPasswordAsync(user, model.CurrentPassword);
         if (!passwordValid) {
-            ModelState.AddModelError(nameof(model.CurrentPassword), "The current password is incorrect.");
+            ModelState.AddModelError(nameof(model.CurrentPassword), WrongCurrentPasswordMessage);
             return ProfileView(user, model);
         }
 
@@ -117,7 +120,7 @@ public class ProfileController(
             && !await userManager.CheckPasswordAsync(user, model.CurrentPassword)) {
             ModelState.AddModelError(
                 $"{nameof(ProfileViewModel.ChangePassword)}.{nameof(ChangePasswordViewModel.CurrentPassword)}",
-                "The current password is incorrect.");
+                WrongCurrentPasswordMessage);
         }
 
         // The password fields are never sent back to the browser, only the error messages.

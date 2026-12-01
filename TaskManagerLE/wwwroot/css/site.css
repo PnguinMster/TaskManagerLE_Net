@@ -1325,12 +1325,6 @@ button.project-title-link {
     outline-offset: 2px;
 }
 
-.project-card-head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
 /* The initial on a soft tile in the status colour (the text-* class from GetStyle sets currentColor). */
 .project-logo {
     flex: none;
@@ -1492,13 +1486,6 @@ button.project-title-link {
 .project-row:has(.project-row-link:focus-visible) {
     outline: 2px solid var(--blue);
     outline-offset: -2px;
-}
-
-/* Logo + name/description. */
-.project-row-main {
-    display: flex;
-    align-items: center;
-    gap: 12px;
 }
 
 .project-logo.is-sm {
@@ -2873,12 +2860,8 @@ dialog.modal::backdrop {
 }
 
 /* ---------- Dashboard (Home/Index when logged in) ---------- */
-/* Date, greeting, then the "You have 1 overdue task" summary. */
-.dashboard-header {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
+/* .dashboard-header (date, greeting, then the "You have 1 overdue task" summary) shares its rule with
+   .profile-card-head, in the Profile section. */
 
 /* Stat cards that link to their list. Scoped to .kpi-card so the Trash and Profile stat cards don't change. */
 .kpi-card {
@@ -3111,8 +3094,11 @@ dialog.modal::backdrop {
     gap: 20px;
 }
 
-/* Card title right above its one-line description. */
-.profile-card-head {
+/* A title right above its one-line message: the Profile card heads, the dashboard header
+   and the privacy notice text. */
+.dashboard-header,
+.profile-card-head,
+.privacy-notice-text {
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -3148,12 +3134,7 @@ dialog.modal::backdrop {
     background: color-mix(in srgb, var(--at) 7%, var(--card));
 }
 
-/* Title right above its one-line message (same as .profile-card-head). */
-.privacy-notice-text {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
+/* .privacy-notice-text shares its rule with .profile-card-head, in the Profile section. */
 
 .privacy-card {
     gap: 16px;

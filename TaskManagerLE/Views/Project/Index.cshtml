@@ -253,7 +253,7 @@ else {
                  data-project-date="@project.DueDate.ToString("yyyy-MM-dd")"
                  data-project-progress="@project.Progress.Percent">
 
-                <div class="project-card-head">
+                <div class="row">
                     @* Decoration: the name next to it already says which project this is. *@
                     <span class="project-logo @textClass" aria-hidden="true">@initial</span>
 
@@ -348,9 +348,9 @@ else {
                          data-project-name="@project.Name"
                          data-project-date="@project.DueDate.ToString("yyyy-MM-dd")"
                          data-project-progress="@project.Progress.Percent">
-                        @* cell-main (min-width: 0) lets long names and descriptions shrink and truncate instead of
-                           stretching the column. *@
-                        <div class="project-row-main cell-main">
+                        @* Logo + name/description. cell-main (min-width: 0) lets long names and descriptions
+                           shrink and truncate instead of stretching the column. *@
+                        <div class="row cell-main">
                             <span class="project-logo is-sm @textClass" aria-hidden="true">@initial</span>
 
                             <div class="cell-main">
