@@ -122,13 +122,19 @@ public class TaskController(
         string backUrl = this.LocalUrlOr(returnUrl,
             Url.Action(nameof(ProjectController.Detail), "Project", new { projectId = taskItem.ProjectId })!);
 
-        // Completing offers Undo on every page, so a stray click is easy to take back (on Home the
-        // task also drops off the list). Un-completing needs no Undo: just tick the box again.
+        // Both directions offer Undo, so a stray click is easy to take back (on Home a completed task
+        // also drops off the list, so the checkbox isn't there to click again).
+        string? undoUrl = Url.Action(nameof(UndoCompletion), new { taskId, previousStatus, returnUrl = backUrl });
         if (taskItem.Status == TaskStatus.Done)
             this.ShowToast(ToastKind.Success, "Task completed",
                 $"{taskItem.Name} is done.",
                 actionLabel: "Undo",
-                actionUrl: Url.Action(nameof(UndoCompletion), new { taskId, previousStatus, returnUrl = backUrl }));
+                actionUrl: undoUrl);
+        else
+            this.ShowToast(ToastKind.Info, "Task reopened",
+                $"{taskItem.Name} is back to To do.",
+                actionLabel: "Undo",
+                actionUrl: undoUrl);
 
         return LocalRedirect(backUrl);
     }
@@ -147,9 +153,11 @@ public class TaskController(
         if (taskItem is null)
             return NotFound();
 
-        // Only undo if it is still done. If it was changed since (e.g. edited in another tab),
-        // that newer change wins.
-        if (taskItem.Status == TaskStatus.Done)
+        // Undoes either direction of ToggleCompletion. The toggle set Done, unless the task was
+        // already Done (then it set To do). Only undo if the task still has that status: if it was
+        // changed since (e.g. edited in another tab), that newer change wins.
+        TaskStatus statusAfterToggle = previousStatus == TaskStatus.Done ? TaskStatus.ToDo : TaskStatus.Done;
+        if (taskItem.Status == statusAfterToggle)
             await taskService.UndoCompletionAsync(taskItem, previousStatus);
 
         return this.RedirectToLocal(returnUrl, RedirectToAction(nameof(HomeController.Index), "Home"));

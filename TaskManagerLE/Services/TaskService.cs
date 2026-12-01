@@ -47,8 +47,8 @@ public class TaskService(ApplicationDbContext context, TimeProvider timeProvider
         await context.SaveChangesAsync();
     }
 
-    // Undo for a completion: puts back the status the task had before (e.g. In progress), which
-    // toggling again wouldn't do, since that always goes to To do.
+    // Undo for ToggleCompletion (either direction): puts back the status the task had before
+    // (e.g. In progress), which toggling again wouldn't do, since unticking always goes to To do.
     public async Task UndoCompletionAsync(TaskItem taskItem, TaskStatus previousStatus)
     {
         taskItem.Status = previousStatus;
