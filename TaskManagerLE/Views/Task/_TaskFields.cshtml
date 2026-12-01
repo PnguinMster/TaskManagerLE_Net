@@ -1,0 +1,83 @@
+@* The form fields shared by _CreateTaskModal and _UpdateTaskModal, so adding or changing a field happens once.
+   The model is the base class both modals' view models derive from, so asp-for writes the same names for either.
+   ViewData["FieldIdPrefix"]: start of every field id, unique per modal (see _UpdateTaskModal for why).
+   ViewData["ShowPlaceholders"]: true for the create modal, where the fields start empty.
+   The data-char-count, data-dot and data-due-hint helpers are explained at setUpModalFieldHelpers in site.js. *@
+@model TaskItemViewModelBase
+@{
+    string FieldId(string field) => $"{ViewData["FieldIdPrefix"]}-{field}";
+    bool showPlaceholders = ViewData["ShowPlaceholders"] is true;
+}
+
+<div class="field">
+    <div class="row between">
+        <label asp-for="Name" for="@FieldId("Name")"></label>
+        <span class="field-hint" data-char-count="Name">@(Model.Name?.Length ?? 0) / @ItemConstraints.NameMaxLength</span>
+    </div>
+    @* autofocus: so Ctrl+Enter works right after opening (see _ProjectFields). *@
+    <input asp-for="Name" id="@FieldId("Name")" class="input"
+           placeholder="@(showPlaceholders ? "e.g. Draft the project brief" : null)"
+           maxlength="@ItemConstraints.NameMaxLength"
+           autocomplete="off" autofocus />
+    <span asp-validation-for="Name" class="field-error"></span>
+</div>
+
+<div class="field">
+    <div class="row between">
+        <label asp-for="Description" for="@FieldId("Description")"></label>
+        <span class="field-hint">
+            Optional ·
+            <span data-char-count="Description">@(Model.Description?.Length ?? 0) / @ItemConstraints.DescriptionMaxLength</span>
+        </span>
+    </div>
+    <textarea asp-for="Description" id="@FieldId("Description")" class="input"
+              placeholder="@(showPlaceholders ? "Add details for this task" : null)"
+              maxlength="@ItemConstraints.DescriptionMaxLength"></textarea>
+    <span asp-validation-for="Description" class="field-error"></span>
+</div>
+
+<div class="field-grid">
+    <div class="field">
+        <label asp-for="ProjectId" for="@FieldId("ProjectId")"></label>
+        @* The select tag helper marks the <option> whose value matches ProjectId as selected. *@
+        <select asp-for="ProjectId" id="@FieldId("ProjectId")" class="input">
+            @foreach (ProjectCardViewModel project in
+                          (IReadOnlyList<ProjectCardViewModel>)ViewData["AvailableProjects"]!) {
+                <option value="@project.Id">@project.Name</option>
+            }
+        </select>
+        <span asp-validation-for="ProjectId" class="field-error"></span>
+    </div>
+
+    <div class="field">
+        <label asp-for="Status" for="@FieldId("Status")"></label>
+        @* data-dot-value is the enum's number, the same value the <option>s use. *@
+        <div class="select-dot" data-dot="task-status" data-dot-value="@((int)Model.Status)">
+            <select asp-for="Status" id="@FieldId("Status")"
+                    asp-items="Html.GetEnumSelectList<TaskStatus>()"
+                    class="input"></select>
+        </div>
+        <span asp-validation-for="Status" class="field-error"></span>
+    </div>
+</div>
+
+<div class="field-grid">
+    <div class="field">
+        <label asp-for="Priority" for="@FieldId("Priority")"></label>
+        <div class="select-dot" data-dot="priority" data-dot-value="@((int)Model.Priority)">
+            <select asp-for="Priority" id="@FieldId("Priority")"
+                    asp-items="Html.GetEnumSelectList<TaskPriority>()"
+                    class="input"></select>
+        </div>
+        <span asp-validation-for="Priority" class="field-error"></span>
+    </div>
+
+    <div class="field">
+        <div class="row between">
+            <label asp-for="DueDate" for="@FieldId("DueDate")"></label>
+            <span class="field-hint" data-due-hint="DueDate"></span>
+        </div>
+        <input asp-for="DueDate" id="@FieldId("DueDate")" type="date" class="input" />
+        <span asp-validation-for="DueDate" class="field-error"></span>
+    </div>
+</div>

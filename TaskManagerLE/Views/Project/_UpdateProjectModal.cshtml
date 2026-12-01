@@ -2,12 +2,12 @@
 
 @{
     // Own ids for the fields, so they don't clash with the task modals on Project/Detail (see _UpdateTaskModal).
-    string FieldId(string field) => $"update-project-{field}";
+    const string fieldIdPrefix = "update-project";
 }
 
-@* Same layout as _CreateProjectModal (and _UpdateTaskModal). The model is only what gets posted back; the extra text
-   (CreatedAtUtc, OwnerName, TrashDetail) comes in through ViewData, see Project/Detail.cshtml.
-   Label text comes from [Display] on the view model (Name shows as "Title", DueDate as "Due date"). *@
+@* Same layout as _CreateProjectModal (and _UpdateTaskModal); the fields themselves are in _ProjectFields.
+   The model is only what gets posted back; the extra text (CreatedAtUtc, OwnerName, TrashDetail) comes in
+   through ViewData, see Project/Detail.cshtml. *@
 <dialog id="update-project-modal" class="modal"
         aria-labelledby="update-project-title">
     <div class="modal-header">
@@ -23,59 +23,14 @@
     </div>
 
     @* data-fetch-form: sent with fetch, see submitModalForm in site.js. data-track-changes: shows
-       "Unsaved changes" once a field is edited. The data-char-count, data-dot and data-due-hint helpers
-       are explained at setUpModalFieldHelpers in site.js. *@
+       "Unsaved changes" once a field is edited. *@
     <form asp-controller="Project" asp-action="Update" method="post" data-check-required novalidate
           data-fetch-form data-track-changes data-not-saved="The project wasn't saved.">
-        <input asp-for="Id" id="@FieldId("Id")" type="hidden" />
+        <input asp-for="Id" id="@(fieldIdPrefix)-Id" type="hidden" />
 
         <div class="modal-body">
-            <div class="field">
-                <div class="row between">
-                    <label asp-for="Name" for="@FieldId("Name")"></label>
-                    <span class="field-hint" data-char-count="Name">@(Model.Name?.Length ?? 0) / @ItemConstraints.NameMaxLength</span>
-                </div>
-                @* autofocus: so Ctrl+Enter works right after opening (see _CreateProjectModal). *@
-                <input asp-for="Name" id="@FieldId("Name")" class="input"
-                       maxlength="@ItemConstraints.NameMaxLength"
-                       autocomplete="off" autofocus />
-                <span asp-validation-for="Name" class="field-error"></span>
-            </div>
-
-            <div class="field">
-                <div class="row between">
-                    <label asp-for="Description" for="@FieldId("Description")"></label>
-                    <span class="field-hint">
-                        Optional ·
-                        <span data-char-count="Description">@(Model.Description?.Length ?? 0) / @ItemConstraints.DescriptionMaxLength</span>
-                    </span>
-                </div>
-                <textarea asp-for="Description" id="@FieldId("Description")" class="input"
-                          maxlength="@ItemConstraints.DescriptionMaxLength"></textarea>
-                <span asp-validation-for="Description" class="field-error"></span>
-            </div>
-
-            <div class="field-grid">
-                <div class="field">
-                    <label asp-for="Status" for="@FieldId("Status")"></label>
-                    @* data-dot-value is the enum's number, the same value the <option>s use. *@
-                    <div class="select-dot" data-dot="project-status" data-dot-value="@((int)Model.Status)">
-                        <select asp-for="Status" id="@FieldId("Status")"
-                                asp-items="Html.GetEnumSelectList<ProjectStatus>()"
-                                class="input"></select>
-                    </div>
-                    <span asp-validation-for="Status" class="field-error"></span>
-                </div>
-
-                <div class="field">
-                    <div class="row between">
-                        <label asp-for="DueDate" for="@FieldId("DueDate")"></label>
-                        <span class="field-hint" data-due-hint="DueDate"></span>
-                    </div>
-                    <input asp-for="DueDate" id="@FieldId("DueDate")" type="date" class="input" />
-                    <span asp-validation-for="DueDate" class="field-error"></span>
-                </div>
-            </div>
+            <partial name="~/Views/Project/_ProjectFields.cshtml" model="Model"
+                     view-data='new ViewDataDictionary(ViewData) { { "FieldIdPrefix", fieldIdPrefix } }' />
         </div>
 
         <div class="modal-footer">

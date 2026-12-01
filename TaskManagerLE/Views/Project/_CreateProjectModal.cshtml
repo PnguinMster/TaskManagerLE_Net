@@ -1,12 +1,6 @@
 @model ProjectItemCreateViewModel
 
-@{
-    // Own ids for the fields, like the other modals (see _UpdateTaskModal), so a modal added to this page later can't clash.
-    string FieldId(string field) => $"create-project-{field}";
-}
-
-@* Same layout as _UpdateProjectModal, so the two stay easy to compare. Label text comes from [Display]
-   on the view model (Name shows as "Title", DueDate as "Due date"). *@
+@* Same layout as _UpdateProjectModal; the fields themselves are in _ProjectFields. *@
 <dialog id="create-project-modal" class="modal"
         aria-labelledby="create-project-title">
     <div class="modal-header">
@@ -15,61 +9,14 @@
     </div>
 
     @* data-fetch-form: sent with fetch, see submitModalForm in site.js. data-create-form: its due date
-       gets the browser's today. The data-char-count, data-dot and data-due-hint helpers are explained
-       at setUpModalFieldHelpers in site.js. *@
+       gets the browser's today. *@
     <form id="create-project-form" asp-controller="Project" asp-action="Create" method="post" data-check-required novalidate
           data-fetch-form data-create-form data-not-saved="The project wasn't created.">
 
         <div class="modal-body">
-            <div class="field">
-                <div class="row between">
-                    <label asp-for="Name" for="@FieldId("Name")"></label>
-                    <span class="field-hint" data-char-count="Name">0 / @ItemConstraints.NameMaxLength</span>
-                </div>
-                @* autofocus: showModal() would otherwise focus the first button, the X in the header. That
-                   button is outside the form, so Ctrl+Enter there clicked it and closed the modal. *@
-                <input asp-for="Name" id="@FieldId("Name")" class="input"
-                       placeholder="e.g. Website Redesign"
-                       maxlength="@ItemConstraints.NameMaxLength"
-                       autocomplete="off" autofocus />
-                <span asp-validation-for="Name" class="field-error"></span>
-            </div>
-
-            <div class="field">
-                <div class="row between">
-                    <label asp-for="Description" for="@FieldId("Description")"></label>
-                    <span class="field-hint">
-                        Optional ·
-                        <span data-char-count="Description">0 / @ItemConstraints.DescriptionMaxLength</span>
-                    </span>
-                </div>
-                <textarea asp-for="Description" id="@FieldId("Description")" class="input"
-                          placeholder="What is this project about?"
-                          maxlength="@ItemConstraints.DescriptionMaxLength"></textarea>
-                <span asp-validation-for="Description" class="field-error"></span>
-            </div>
-
-            <div class="field-grid">
-                <div class="field">
-                    <label asp-for="Status" for="@FieldId("Status")"></label>
-                    @* data-dot-value is the enum's number, the same value the <option>s use. *@
-                    <div class="select-dot" data-dot="project-status" data-dot-value="@((int)Model.Status)">
-                        <select asp-for="Status" id="@FieldId("Status")"
-                                asp-items="Html.GetEnumSelectList<ProjectStatus>()"
-                                class="input"></select>
-                    </div>
-                    <span asp-validation-for="Status" class="field-error"></span>
-                </div>
-
-                <div class="field">
-                    <div class="row between">
-                        <label asp-for="DueDate" for="@FieldId("DueDate")"></label>
-                        <span class="field-hint" data-due-hint="DueDate"></span>
-                    </div>
-                    <input asp-for="DueDate" id="@FieldId("DueDate")" type="date" class="input" />
-                    <span asp-validation-for="DueDate" class="field-error"></span>
-                </div>
-            </div>
+            @* Own ids for the fields, like the other modals (see _UpdateTaskModal), so a modal added to this page later can't clash. *@
+            <partial name="~/Views/Project/_ProjectFields.cshtml" model="Model"
+                     view-data='new ViewDataDictionary(ViewData) { { "FieldIdPrefix", "create-project" }, { "ShowPlaceholders", true } }' />
         </div>
 
         <div class="modal-footer">

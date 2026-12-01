@@ -116,12 +116,7 @@ else {
         <div class="row wrap toolbar-row">
             @* A label around the input, so clicking the icon focuses the box too. *@
             <label class="search-field">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-                     stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                     aria-hidden="true">
-                    <circle cx="11" cy="11" r="7"></circle>
-                    <path d="m20 20-3.5-3.5"></path>
-                </svg>
+                <partial name="_SearchIcon" model="16" />
                 <input data-project-search
                        class="input"
                        type="search"
