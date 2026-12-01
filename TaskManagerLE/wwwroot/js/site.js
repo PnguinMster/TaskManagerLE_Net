@@ -2,8 +2,11 @@
 // runs. Each feature lives in its own setUpX() function, called at the bottom of this file. Every one
 // returns early when its elements aren't on the page, so one page's missing markup never stops the rest.
 
-// Reads and writes localStorage. It can throw (blocked storage, private mode), so never let it break a
-// toggle: loading falls back to the default, and not saving just means the default next time.
+// ---------- Saved settings ----------
+// Storage can throw (blocked storage, private mode), so it must never break a feature: loading falls
+// back to the default, and not saving just means the default next time.
+
+// localStorage keeps a setting until the user clears it: the theme and the Projects grid/list choice.
 function loadSetting(key) {
     try {
         return localStorage.getItem(key);
@@ -17,6 +20,26 @@ function saveSetting(key, value) {
         localStorage.setItem(key, value);
     } catch {
         // Not saving is fine: the user just gets the default next time.
+    }
+}
+
+// sessionStorage, for the Projects, Tasks and Trash filters. They run in the browser, so a reload (e.g.
+// after ticking a task's checkbox) would reset them. sessionStorage keeps them through reloads and Back
+// in this tab, and forgets them when the tab closes, so a fresh visit starts unfiltered.
+// The values are an object, stored as JSON.
+function loadSavedFilters(key) {
+    try {
+        return JSON.parse(sessionStorage.getItem(key)) ?? {};
+    } catch {
+        return {};
+    }
+}
+
+function saveFilters(key, values) {
+    try {
+        sessionStorage.setItem(key, JSON.stringify(values));
+    } catch {
+        // Not saving is fine: the filters just reset on the next reload.
     }
 }
 
@@ -106,20 +129,19 @@ function setUpProjectViewToggle() {
         grid.hidden = !showGrid;
         list.hidden = showGrid;
 
-        gridButton.classList.toggle("is-active", showGrid);
-        listButton.classList.toggle("is-active", !showGrid);
+        // aria-pressed marks the chosen button; the CSS (.view-toggle-btn[aria-pressed="true"]) styles it.
         gridButton.setAttribute("aria-pressed", String(showGrid));
         listButton.setAttribute("aria-pressed", String(!showGrid));
     }
 
-    gridButton.addEventListener("click", () => {
-        setView("grid");
-        saveSetting(VIEW_KEY, "grid");
-    });
-    listButton.addEventListener("click", () => {
-        setView("list");
-        saveSetting(VIEW_KEY, "list");
-    });
+    // A click: show the view and remember it. Loading (below) only calls setView: the value is already saved.
+    function chooseView(view) {
+        setView(view);
+        saveSetting(VIEW_KEY, view);
+    }
+
+    gridButton.addEventListener("click", () => chooseView("grid"));
+    listButton.addEventListener("click", () => chooseView("list"));
 
     // Only trust known values.
     setView(loadSetting(VIEW_KEY) === "list" ? "list" : "grid");
@@ -236,6 +258,35 @@ function setUpUnsavedNotes() {
     });
 }
 
+// ---------- Field errors ----------
+// Shared by the instant required-field checks (setUpRequiredFieldChecks) and the server's 400 errors
+// (submitModalForm), so both look the same. The message goes in the field's <span data-valmsg-for>,
+// which asp-validation-for writes.
+
+// Shows a field's error, or clears it when message is "". Returns false when the form has no
+// message spot for that field, so the caller can show the message somewhere else.
+function showFieldError(form, fieldName, message) {
+    const hasError = Boolean(message);
+    form.querySelector(`[name="${fieldName}"]`)?.classList.toggle("input-validation-error", hasError);
+
+    const messageElement = form.querySelector(`[data-valmsg-for="${fieldName}"]`);
+    if (!messageElement) return false;
+    // textContent (not innerHTML) so a message can never inject markup.
+    messageElement.textContent = message;
+    messageElement.classList.toggle("field-validation-error", hasError);
+    return true;
+}
+
+// Clears every error in the form, from the required-field checks and from the server alike.
+function clearFieldErrors(form) {
+    form.querySelectorAll(".input-validation-error")
+        .forEach(input => input.classList.remove("input-validation-error"));
+    form.querySelectorAll("[data-valmsg-for]").forEach(messageElement => {
+        messageElement.textContent = "";
+        messageElement.classList.remove("field-validation-error");
+    });
+}
+
 // Sends a modal's form without leaving the page (Create and Update on ProjectController and
 // TaskController). Success reloads the page the modal is on, so its filters and
 // ?showArchived stay as they were. A 400 puts the server's errors under each field.
@@ -261,22 +312,15 @@ async function submitModalForm(form) {
 
     if (response?.status === 400) {
         const result = await response.json();
+        // Start clean, so a field the user fixed since the last try loses its old message.
+        clearFieldErrors(form);
+
         // Errors for a field with no message spot (e.g. the hidden Id) go in a toast instead,
         // so the user never gets a modal that silently won't save.
         const unshown = [];
 
         for (const [field, messages] of Object.entries(result.errors)) {
-            const input = form.querySelector(`[name="${field}"]`);
-            input?.classList.add("input-validation-error");
-
-            const messageElement =
-                form.querySelector(`[data-valmsg-for="${field}"]`);
-
-            if (messageElement) {
-                messageElement.textContent = messages.join(" ");
-            } else {
-                unshown.push(...messages);
-            }
+            if (!showFieldError(form, field, messages.join(" "))) unshown.push(...messages);
         }
 
         if (unshown.length > 0) {
@@ -295,107 +339,6 @@ async function submitModalForm(form) {
     });
 }
 
-// Trash page: the type tabs (All / Projects / Tasks), the search box and "Sort".
-// Each row carries data-trash-item="project|task", data-trash-text (what the search looks at),
-// data-trash-name and data-trash-date (ISO date).
-function setUpTrashFilters() {
-    const filters = document.querySelectorAll("[data-trash-filter]");
-    const search = document.querySelector("[data-trash-search]");
-    const sortSelect = document.querySelector("[data-trash-sort]");
-    const items = [...document.querySelectorAll("[data-trash-item]")];
-    const summary = document.querySelector("[data-trash-summary]");
-    const table = document.getElementById("trash-table");
-    const noResults = document.getElementById("trash-no-results");
-    const clearButtons = document.querySelectorAll("[data-trash-clear-filters]");
-    const clearAllButton = document.querySelector("[data-trash-clear-all]");
-    // Not on the Trash page, or the trash is empty (the server shows its own empty state then).
-    if (!search || !sortSelect || !summary || !table || !noResults) return;
-
-    // Restore and Delete forever reload the page, so the tab, search and sort are saved for this tab
-    // (sessionStorage, like Projects and Tasks: see loadSavedFilters) and put back on load.
-    const FILTERS_KEY = "trashFilters";
-    const saveState = () =>
-        saveFilters(FILTERS_KEY, { type: activeFilter, search: search.value, sort: sortSelect.value });
-
-    let activeFilter = "all";
-
-    const matchesType = (item, type) => type === "all" || item.dataset.trashItem === type;
-    const matchesSearch = (item, searchText) => item.dataset.trashText.toLowerCase().includes(searchText);
-
-    function filterItems() {
-        const searchText = search.value.trim().toLowerCase();
-
-        items.forEach(item => {
-            item.hidden = !(matchesType(item, activeFilter) && matchesSearch(item, searchText));
-        });
-
-        // Each tab counts the rows it would show with the current search.
-        filters.forEach(button => {
-            const count = items.filter(item =>
-                matchesType(item, button.dataset.trashFilter) && matchesSearch(item, searchText)).length;
-            button.querySelector(".view-tab-count").textContent = String(count);
-        });
-
-        // Clear all only makes sense while something is narrowing the list.
-        if (clearAllButton) clearAllButton.hidden = activeFilter === "all" && searchText === "";
-
-        showResultCount({
-            items, noun: "item", summary, noResults, resultsElement: table,
-            searchText: search.value.trim(),
-            filterCount: activeFilter === "all" ? 0 : 1 // the Projects / Tasks tab
-        });
-
-        saveState();
-    }
-
-    // aria-pressed marks the chosen tab; the CSS (.view-tab[aria-pressed="true"]) draws its underline.
-    function setFilter(type) {
-        activeFilter = type;
-        filters.forEach(button => {
-            button.setAttribute("aria-pressed", String(button.dataset.trashFilter === type));
-        });
-        filterItems();
-    }
-
-    const byName = (a, b) => compareText(a.dataset.trashName, b.dataset.trashName);
-    // data-trash-date is an ISO date string, so plain text order is date order.
-    const sorters = {
-        newest: (a, b) => b.dataset.trashDate.localeCompare(a.dataset.trashDate) || byName(a, b),
-        oldest: (a, b) => a.dataset.trashDate.localeCompare(b.dataset.trashDate) || byName(a, b),
-        name: byName
-    };
-
-    function sortItems() {
-        sortInPlace(items, sorters[sortSelect.value] ?? sorters.newest);
-        saveState();
-    }
-
-    filters.forEach(button => {
-        button.addEventListener("click", () => setFilter(button.dataset.trashFilter));
-    });
-
-    // Back to the starting view: all items, no search.
-    clearButtons.forEach(button => {
-        button.addEventListener("click", () => {
-            search.value = "";
-            setFilter("all");
-            search.focus();
-        });
-    });
-
-    search.addEventListener("input", filterItems);
-    sortSelect.addEventListener("change", sortItems);
-
-    // Put back what was chosen before the reload. Only known tab values are trusted; restoreControl skips
-    // a sort the select no longer offers. Sorting now (not only on "change") also covers a select the
-    // browser itself restored after Back, which used to read "Name" over rows still in newest-first order.
-    const saved = loadSavedFilters(FILTERS_KEY);
-    restoreControl(search, saved.search);
-    restoreControl(sortSelect, saved.sort);
-    sortItems();
-    setFilter([...filters].some(button => button.dataset.trashFilter === saved.type) ? saved.type : "all");
-}
-
 // Styled confirmations (_ConfirmDialog), instead of submitting a form right away:
 //   <form data-confirm-trash="Project name">       the "Move project to Trash?" dialog from _Layout
 //   <form data-confirm-task-trash="Task name">     the "Move task to Trash?" dialog from _Layout
@@ -404,17 +347,17 @@ function setUpTrashFilters() {
 // The attribute's value fills every [data-confirm-name] in the dialog. Any of these forms can add
 // data-trash-detail="..." for the grey text in the summary row.
 //
-// idPrefix:      the dialog's element ids are "<idPrefix>-dialog", "-detail", "-ok", "-cancel".
-// formAttribute: the data attribute (as written in HTML) that marks forms for this dialog.
-function setUpConfirmDialog(idPrefix, formAttribute) {
-    const dialog = document.getElementById(`${idPrefix}-dialog`);
+// name: the dialog's IdPrefix (see _ConfirmDialog). Its element ids are "<name>-dialog", "-detail", "-ok"
+// and "-cancel", and the forms it confirms carry data-<name>.
+function setUpConfirmDialog(name) {
+    const dialog = document.getElementById(`${name}-dialog`);
     if (!dialog) return;
 
-    // "data-confirm-task-trash" -> "confirmTaskTrash", the name dataset uses.
-    const datasetKey = formAttribute.slice("data-".length)
-        .replace(/-./g, match => match[1].toUpperCase());
+    const formAttribute = `data-${name}`;
+    // "confirm-task-trash" -> "confirmTaskTrash", the name dataset uses for data-confirm-task-trash.
+    const datasetKey = name.replace(/-./g, match => match[1].toUpperCase());
     const nameElements = dialog.querySelectorAll("[data-confirm-name]");
-    const detailElement = document.getElementById(`${idPrefix}-detail`);
+    const detailElement = document.getElementById(`${name}-detail`);
     let pendingForm = null;
 
     // One delegated listener covers every matching form on the page.
@@ -430,7 +373,7 @@ function setUpConfirmDialog(idPrefix, formAttribute) {
         dialog.showModal();
     });
 
-    document.getElementById(`${idPrefix}-ok`).addEventListener("click", () => {
+    document.getElementById(`${name}-ok`).addEventListener("click", () => {
         const form = pendingForm;
         pendingForm = null;
         dialog.close();
@@ -438,7 +381,7 @@ function setUpConfirmDialog(idPrefix, formAttribute) {
         form?.submit();
     });
 
-    document.getElementById(`${idPrefix}-cancel`).addEventListener("click", () => dialog.close());
+    document.getElementById(`${name}-cancel`).addEventListener("click", () => dialog.close());
     // Escape and clicking Cancel both end up here; forget the form either way.
     dialog.addEventListener("close", () => { pendingForm = null; });
 }
@@ -683,12 +626,15 @@ function showToast({ kind = "success", title, message, actionLabel, onAction }) 
     container.append(toast);
 }
 
-// When a dialog closes, move the toast stack back to the page so open toasts don't disappear
-// with the dialog. "close" doesn't bubble, so listen in the capture phase (the `true`).
-document.addEventListener("close", () => {
-    const container = document.getElementById("toasts");
-    if (container && container.parentElement !== document.body) document.body.append(container);
-}, true);
+// showToast moves the toast stack into an open modal. When a dialog closes, move it back to the page
+// so open toasts don't disappear with the dialog. "close" doesn't bubble, so listen in the capture
+// phase (the `true`).
+function setUpToastStack() {
+    document.addEventListener("close", () => {
+        const container = document.getElementById("toasts");
+        if (container && container.parentElement !== document.body) document.body.append(container);
+    }, true);
+}
 
 // The toasts (a list) the server set before redirecting (see ToastExtensions and _Layout).
 function showServerToasts() {
@@ -720,15 +666,6 @@ function setUpRequiredFieldChecks() {
         // (e.g. Code and Email on ResetPassword). The server reports those.
         const inputs = form.querySelectorAll("[data-val-required]:not([type='hidden'])");
 
-        function setFieldError(input, message) {
-            input.classList.toggle("input-validation-error", Boolean(message));
-
-            const messageElement = form.querySelector(`[data-valmsg-for="${input.name}"]`);
-            if (!messageElement) return;
-            messageElement.textContent = message;
-            messageElement.classList.toggle("field-validation-error", Boolean(message));
-        }
-
         // Capture phase (the `true`) so this runs before any other submit listener on the form,
         // such as the fetch-based one on the create forms. stopImmediatePropagation then
         // keeps those from sending a form we already know is incomplete.
@@ -738,27 +675,22 @@ function setUpRequiredFieldChecks() {
 
             event.preventDefault();
             event.stopImmediatePropagation();
-            emptyInputs.forEach(input => setFieldError(input, input.dataset.valRequired));
+            emptyInputs.forEach(input => showFieldError(form, input.name, input.dataset.valRequired));
             emptyInputs[0].focus();
         }, true);
 
         // Clear a field's message as soon as the user starts fixing it.
-        inputs.forEach(input => input.addEventListener("input", () => setFieldError(input, "")));
+        inputs.forEach(input => input.addEventListener("input", () => showFieldError(form, input.name, "")));
 
         // A modal keeps its errors and typed text in the page while it is closed, so clean up on close
         // (Cancel, the X button and Esc all fire "close"). Otherwise they show up again next time it opens.
         // reset() puts each field back to the value the server rendered: empty/defaults for a create
         // form, the saved values for an edit form.
-        // The message clearing covers every message in the form, not just the required ones, so errors the
+        // clearFieldErrors covers every message in the form, not just the required ones, so errors the
         // server sent back (see submitModalForm) go away too.
         form.closest("dialog")?.addEventListener("close", () => {
             form.reset();
-            form.querySelectorAll(".input-validation-error")
-                .forEach(input => input.classList.remove("input-validation-error"));
-            form.querySelectorAll("[data-valmsg-for]").forEach(messageElement => {
-                messageElement.textContent = "";
-                messageElement.classList.remove("field-validation-error");
-            });
+            clearFieldErrors(form);
         });
     }
 }
@@ -870,15 +802,12 @@ function setUpModalButtons() {
 // "Include archived projects"), instead of an inline onchange. One delegated listener covers them all.
 // requestSubmit() fires the submit event like a real button press, so the other submit listeners
 // (the confirm dialogs, data-check-required) still get their say; they only act on forms that carry
-// their own attribute. submit() is the fallback for old browsers without requestSubmit.
+// their own attribute.
 function setUpSubmitOnChange() {
     document.addEventListener("change", event => {
         // closest("form") also works if the attribute ends up on the <form> itself.
         const form = event.target.closest?.("[data-submit-on-change]")?.closest("form");
-        if (!form) return;
-
-        if (form.requestSubmit) form.requestSubmit();
-        else form.submit();
+        form?.requestSubmit();
     });
 }
 
@@ -937,26 +866,8 @@ function setUpAddTaskButtons() {
     });
 }
 
-// ---------- Remembered filters ----------
-// The Projects and Tasks filters run in the browser, so a reload (e.g. after ticking a task's checkbox)
-// would reset them. Each page saves its filter values here and puts them back on load.
-// sessionStorage (not localStorage): kept through reloads and Back in this tab, gone when the tab closes,
-// so a fresh visit starts unfiltered. Storage can throw (blocked, private mode), so it never breaks the filters.
-function loadSavedFilters(key) {
-    try {
-        return JSON.parse(sessionStorage.getItem(key)) ?? {};
-    } catch {
-        return {};
-    }
-}
-
-function saveFilters(key, values) {
-    try {
-        sessionStorage.setItem(key, JSON.stringify(values));
-    } catch {
-        // Not saving is fine: the filters just reset on the next reload.
-    }
-}
+// ---------- Filters (Projects, Tasks and Trash) ----------
+// Each page saves its filter values (saveFilters, at the top of this file) and puts them back on load.
 
 // Only restore values the control still offers (e.g. a project that was since deleted is skipped),
 // otherwise a <select> would end up blank.
@@ -994,6 +905,12 @@ function makeFilterChip(filter, onRemove) {
     return chip;
 }
 
+// A count with its noun: "1 task", "3 tasks", "0 tasks". Every noun used here (task, project, item,
+// filter) only needs an "s"; one that doesn't, like "category", would need its own wording.
+function pluralize(count, noun) {
+    return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
 // After a filter change on Projects, Tasks or Trash: writes "Showing X of Y <noun>s", shows the
 // _NoResults box when nothing is left, and hides resultsElement (a table) if one is given.
 // searchText (as typed) and filterCount say what is narrowing the list, for the box's wording.
@@ -1002,7 +919,7 @@ function showResultCount({ items, noun, summary, noResults, resultsElement = nul
     const shown = items.filter(item => !item.hidden).length;
     if (resultsElement) resultsElement.hidden = shown === 0;
     noResults.hidden = shown > 0;
-    summary.textContent = `Showing ${shown} of ${items.length} ${noun}s`;
+    summary.textContent = `Showing ${shown} of ${pluralize(items.length, noun)}`;
     if (shown === 0) describeNoResults(noResults, { noun, total: items.length, searchText, filterCount });
     return shown;
 }
@@ -1020,7 +937,7 @@ function describeNoResults(noResults, { noun, total, searchText, filterCount }) 
 
     const hasSearch = searchText !== "";
     const hasFilters = filterCount > 0;
-    const filters = filterCount === 1 ? "1 filter" : `${filterCount} filters`;
+    const filters = pluralize(filterCount, "filter");
     const everything = total === 1 ? `your only ${noun}` : `all ${total} ${noun}s`;
 
     title.textContent = hasSearch ? `No ${noun}s match “${searchText}”` : title.dataset.defaultTitle;
@@ -1032,7 +949,7 @@ function describeNoResults(noResults, { noun, total, searchText, filterCount }) 
         summary.textContent = `Your search is hiding ${everything}.`;
         clearButton.textContent = "Clear search";
     } else if (hasFilters) {
-        summary.textContent = `${filterCount === 1 ? "1 filter is" : `${filters} are`} hiding ${everything}.`;
+        summary.textContent = `${filters} ${filterCount === 1 ? "is" : "are"} hiding ${everything}.`;
         clearButton.textContent = "Clear filters";
     } else {
         // Nothing changed from the default view, which can still be empty (e.g. every task is done and the
@@ -1154,7 +1071,8 @@ function setUpFilters({
         filterCount.hidden = total === 0;
     }
 
-    // A quick view is highlighted only when the panel holds exactly its preset.
+    // A quick view is highlighted only when the panel holds exactly its preset. Like the Trash tabs,
+    // aria-pressed is the only marker: the CSS (.view-tab[aria-pressed="true"]) draws the underline from it.
     function highlightQuickView() {
         const statuses = checkedValues(statusBoxes);
         const noOptionalFilters = optionalGroups.every(group => checkedValues(group.boxes).length === 0);
@@ -1162,7 +1080,6 @@ function setUpFilters({
             const isActive = noOptionalFilters &&
                 dueValue() === button.dataset.viewDue &&
                 sameValues(statuses, button.dataset.viewStatuses.split(","));
-            button.classList.toggle("is-active", isActive);
             button.setAttribute("aria-pressed", String(isActive));
         });
     }
@@ -1210,7 +1127,7 @@ function setUpFilters({
             searchText: searchBox.value.trim(),
             filterCount: filters.length + serverFilters
         });
-        closeButton.textContent = shown === 1 ? `Show 1 ${noun}` : `Show ${shown} ${noun}s`;
+        closeButton.textContent = `Show ${pluralize(shown, noun)}`;
 
         const saved = { statuses, due, order: orderSelect.value, search: searchBox.value };
         optionalGroups.forEach((group, i) => { saved[group.savedKey] = optionalValues[i]; });
@@ -1475,12 +1392,114 @@ function setUpTaskFilters() {
     });
 }
 
+// Trash page: the type tabs (All / Projects / Tasks), the search box and "Sort".
+// Each row carries data-trash-item="project|task", data-trash-text (what the search looks at),
+// data-trash-name and data-trash-date (ISO date).
+function setUpTrashFilters() {
+    const filters = document.querySelectorAll("[data-trash-filter]");
+    const search = document.querySelector("[data-trash-search]");
+    const sortSelect = document.querySelector("[data-trash-sort]");
+    const items = [...document.querySelectorAll("[data-trash-item]")];
+    const summary = document.querySelector("[data-trash-summary]");
+    const table = document.getElementById("trash-table");
+    const noResults = document.getElementById("trash-no-results");
+    const clearButtons = document.querySelectorAll("[data-trash-clear-filters]");
+    const clearAllButton = document.querySelector("[data-trash-clear-all]");
+    // Not on the Trash page, or the trash is empty (the server shows its own empty state then).
+    if (!search || !sortSelect || !summary || !table || !noResults) return;
+
+    // Restore and Delete forever reload the page, so the tab, search and sort are saved for this tab
+    // (sessionStorage, like Projects and Tasks: see loadSavedFilters) and put back on load.
+    const FILTERS_KEY = "trashFilters";
+    const saveState = () =>
+        saveFilters(FILTERS_KEY, { type: activeFilter, search: search.value, sort: sortSelect.value });
+
+    let activeFilter = "all";
+
+    const matchesType = (item, type) => type === "all" || item.dataset.trashItem === type;
+    const matchesSearch = (item, searchText) => item.dataset.trashText.toLowerCase().includes(searchText);
+
+    function filterItems() {
+        const searchText = search.value.trim().toLowerCase();
+
+        items.forEach(item => {
+            item.hidden = !(matchesType(item, activeFilter) && matchesSearch(item, searchText));
+        });
+
+        // Each tab counts the rows it would show with the current search.
+        filters.forEach(button => {
+            const count = items.filter(item =>
+                matchesType(item, button.dataset.trashFilter) && matchesSearch(item, searchText)).length;
+            button.querySelector(".view-tab-count").textContent = String(count);
+        });
+
+        // Clear all only makes sense while something is narrowing the list.
+        if (clearAllButton) clearAllButton.hidden = activeFilter === "all" && searchText === "";
+
+        showResultCount({
+            items, noun: "item", summary, noResults, resultsElement: table,
+            searchText: search.value.trim(),
+            filterCount: activeFilter === "all" ? 0 : 1 // the Projects / Tasks tab
+        });
+
+        saveState();
+    }
+
+    // aria-pressed marks the chosen tab; the CSS (.view-tab[aria-pressed="true"]) draws its underline.
+    function setFilter(type) {
+        activeFilter = type;
+        filters.forEach(button => {
+            button.setAttribute("aria-pressed", String(button.dataset.trashFilter === type));
+        });
+        filterItems();
+    }
+
+    const byName = (a, b) => compareText(a.dataset.trashName, b.dataset.trashName);
+    // data-trash-date is an ISO date string, so plain text order is date order.
+    const sorters = {
+        newest: (a, b) => b.dataset.trashDate.localeCompare(a.dataset.trashDate) || byName(a, b),
+        oldest: (a, b) => a.dataset.trashDate.localeCompare(b.dataset.trashDate) || byName(a, b),
+        name: byName
+    };
+
+    function sortItems() {
+        sortInPlace(items, sorters[sortSelect.value] ?? sorters.newest);
+        saveState();
+    }
+
+    filters.forEach(button => {
+        button.addEventListener("click", () => setFilter(button.dataset.trashFilter));
+    });
+
+    // Back to the starting view: all items, no search.
+    clearButtons.forEach(button => {
+        button.addEventListener("click", () => {
+            search.value = "";
+            setFilter("all");
+            search.focus();
+        });
+    });
+
+    search.addEventListener("input", filterItems);
+    sortSelect.addEventListener("change", sortItems);
+
+    // Put back what was chosen before the reload. Only known tab values are trusted; restoreControl skips
+    // a sort the select no longer offers. Sorting now (not only on "change") also covers a select the
+    // browser itself restored after Back, which used to read "Name" over rows still in newest-first order.
+    const saved = loadSavedFilters(FILTERS_KEY);
+    restoreControl(search, saved.search);
+    restoreControl(sortSelect, saved.sort);
+    sortItems();
+    setFilter([...filters].some(button => button.dataset.trashFilter === saved.type) ? saved.type : "all");
+}
+
 setUpThemeToggle();
 setUpNavMenu();
 setUpProjectViewToggle();
 setUpModalForms();
 setUpModalFieldHelpers(); // after setUpModalForms, so the due hints see the browser's today
 setUpUnsavedNotes();
+setUpToastStack();
 showServerToasts();
 setUpClickOutsideToClose();
 setUpRowMenus();
@@ -1495,7 +1514,6 @@ setUpProjectFilters();
 setUpTaskFilters();
 setUpTrashFilters();
 setUpEmptyTrashDialog();
-setUpConfirmDialog("confirm-trash", "data-confirm-trash");
-setUpConfirmDialog("confirm-task-trash", "data-confirm-task-trash");
-setUpConfirmDialog("confirm-purge-project", "data-confirm-purge-project");
-setUpConfirmDialog("confirm-purge-task", "data-confirm-purge-task");
+// The IdPrefix of each _ConfirmDialog: the two in _Layout, then the two on the Trash page.
+["confirm-trash", "confirm-task-trash", "confirm-purge-project", "confirm-purge-task"]
+    .forEach(name => setUpConfirmDialog(name));

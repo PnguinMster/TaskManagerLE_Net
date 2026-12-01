@@ -1,5 +1,5 @@
-@* Styled confirmation popup. site.js (setUpConfirmDialog) opens it for forms with the matching
-   data-confirm-* attribute, fills every [data-confirm-name] with the item's name and
+@* Styled confirmation popup. site.js (setUpConfirmDialog) opens it for forms with the attribute
+   data-<IdPrefix> (IdPrefix "confirm-trash" -> data-confirm-trash), fills every [data-confirm-name] with the item's name and
    #<IdPrefix>-detail with the form's data-trash-detail, and submits the form on OK.
    The "Empty Trash" dialog (Trash/Index) copies this markup and classes, so keep the two in step. *@
 @model ConfirmDialogViewModel

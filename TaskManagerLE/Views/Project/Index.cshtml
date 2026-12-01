@@ -431,12 +431,8 @@ else {
             document.getElementById("project-grid").hidden = true;
             document.getElementById("project-list").hidden = false;
 
-            const gridButton = document.getElementById("grid-view");
-            const listButton = document.getElementById("list-view");
-            gridButton.classList.remove("is-active");
-            listButton.classList.add("is-active");
-            gridButton.setAttribute("aria-pressed", "false");
-            listButton.setAttribute("aria-pressed", "true");
+            document.getElementById("grid-view").setAttribute("aria-pressed", "false");
+            document.getElementById("list-view").setAttribute("aria-pressed", "true");
         })();
     </script>
 }

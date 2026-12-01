@@ -696,7 +696,7 @@ summary::-webkit-details-marker {
     cursor: not-allowed;
 }
 
-/* ---------- Cards, badges, progress, pills ---------- */
+/* ---------- Cards, badges, progress ---------- */
 .card {
     background: var(--card);
     border: 1px solid var(--border);
@@ -865,39 +865,6 @@ summary::-webkit-details-marker {
     font-size: 13px;
     color: var(--muted);
     margin-bottom: 6px;
-}
-
-.pills {
-    display: inline-flex;
-    gap: 2px;
-    padding: 4px;
-    border-radius: 12px;
-    background: var(--pill);
-}
-
-.pills > button, .pills > a {
-    display: inline-grid;
-    grid-auto-flow: column; /* keep extra children (e.g. a count) on one line */
-    gap: 6px;
-    place-items: center;
-    height: 36px;
-    padding: 0 14px;
-    border: 0;
-    border-radius: 9px;
-    background: transparent;
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: 500;
-}
-
-.pills > a:hover {
-    text-decoration: none;
-    color: var(--text);
-}
-
-.pills > .is-active {
-    background: var(--blue);
-    color: #fff;
 }
 
 /* ---------- Forms ---------- */
