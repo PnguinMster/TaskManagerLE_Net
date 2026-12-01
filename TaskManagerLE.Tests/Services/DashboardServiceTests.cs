@@ -24,12 +24,7 @@ public sealed class DashboardServiceTests : IDisposable
     public DashboardServiceTests()
     {
         _db = new TestDatabase(_time);
-        // Projects need a real owner row: SQLite enforces the foreign key to AspNetUsers.
-        using ApplicationDbContext context = _db.CreateContext();
-        context.Users.AddRange(
-            new ApplicationUser { Id = Alice, UserName = Alice },
-            new ApplicationUser { Id = Bob, UserName = Bob });
-        context.SaveChanges();
+        _db.AddUsers(Alice, Bob);
     }
 
     public void Dispose() => _db.Dispose();

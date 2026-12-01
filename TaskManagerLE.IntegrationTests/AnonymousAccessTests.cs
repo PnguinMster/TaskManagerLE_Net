@@ -1,5 +1,4 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace TaskManagerLE.IntegrationTests;
 
@@ -10,7 +9,7 @@ public class AnonymousAccessTests(TestAppFactory factory) : IClassFixture<TestAp
     public async Task ProjectIndex_AnonymousUser_RedirectsToLogin()
     {
         // Arrange: don't follow redirects, so we can check the redirect itself.
-        HttpClient client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        HttpClient client = factory.CreateSignedOutClient();
 
         // Act
         HttpResponseMessage response = await client.GetAsync("/Project");

@@ -51,11 +51,16 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>
         });
     }
 
+    // A client with nobody signed in (like a fresh browser), for the login, register and reset pages.
+    // Redirects aren't followed, so tests can check where the app sends the user.
+    public HttpClient CreateSignedOutClient() =>
+        CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
     // A client whose requests are signed in as this user. Redirects aren't followed, so tests see them.
     // Pass a role (e.g. Roles.Admin) to sign the user in with that role too.
     public HttpClient CreateClientFor(string userId, string? role = null)
     {
-        HttpClient client = CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        HttpClient client = CreateSignedOutClient();
         client.DefaultRequestHeaders.Add(TestAuthHandler.UserIdHeader, userId);
         if (role is not null)
             client.DefaultRequestHeaders.Add(TestAuthHandler.RoleHeader, role);

@@ -1,5 +1,4 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace TaskManagerLE.IntegrationTests;
 
@@ -11,7 +10,7 @@ public class LogoutTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
     {
         // Arrange: an old tab whose user already logged out somewhere else. Its token was issued to the
         // signed-in user, so it's useless now; posting none at all is the same situation.
-        HttpClient client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        HttpClient client = factory.CreateSignedOutClient();
 
         // Act: posted directly, without PostFormSignedOutAsync, so there's no token.
         HttpResponseMessage response = await client.PostAsync("/Account/Logout",

@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Mvc.Testing;
 using TaskManagerLE.Models;
 
 namespace TaskManagerLE.IntegrationTests;
@@ -10,15 +9,13 @@ namespace TaskManagerLE.IntegrationTests;
 // All tests in this class share one app and database, so each test creates its own users.
 public partial class PasswordResetTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
 {
-    private const string OldPassword = "OldPass1word";
-    private const string NewPassword = "NewPass1word";
     private const string InvalidLinkMessage = "This reset link is invalid or has expired. Please request a new one.";
 
     [Fact]
     public async Task ForgotPassword_UnknownEmail_RedirectsToCheckEmailAndSendsNothing()
     {
         // Arrange
-        HttpClient client = CreateSignedOutClient();
+        HttpClient client = factory.CreateSignedOutClient();
         string unknownEmail = $"nobody_{Guid.NewGuid():N}@example.com";
 
         // Act
@@ -36,8 +33,8 @@ public partial class PasswordResetTests(TestAppFactory factory) : IClassFixture<
     public async Task ResetPassword_LinkFromEmail_ChangesPassword()
     {
         // Arrange
-        ApplicationUser user = await factory.CreateUserWithPasswordAsync("alice", OldPassword);
-        HttpClient client = CreateSignedOutClient();
+        ApplicationUser user = await factory.CreateUserWithPasswordAsync("alice", TestData.OldPassword);
+        HttpClient client = factory.CreateSignedOutClient();
         Dictionary<string, string> resetForm = await OpenResetFormFromEmailAsync(client, user.Email!);
 
         // Act
@@ -46,8 +43,8 @@ public partial class PasswordResetTests(TestAppFactory factory) : IClassFixture<
         // Assert: off to the login page, and Identity now accepts only the new password.
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.StartsWith("/Account/Login", response.Headers.Location?.OriginalString);
-        Assert.True(await factory.CheckPasswordAsync(user.Id, NewPassword));
-        Assert.False(await factory.CheckPasswordAsync(user.Id, OldPassword));
+        Assert.True(await factory.CheckPasswordAsync(user.Id, TestData.NewPassword));
+        Assert.False(await factory.CheckPasswordAsync(user.Id, TestData.OldPassword));
     }
 
     [Fact]
@@ -55,8 +52,8 @@ public partial class PasswordResetTests(TestAppFactory factory) : IClassFixture<
     {
         // Arrange: the link has already been used once. Resetting changes the user's security stamp,
         // which is what makes Identity reject the old token.
-        ApplicationUser user = await factory.CreateUserWithPasswordAsync("alice", OldPassword);
-        HttpClient client = CreateSignedOutClient();
+        ApplicationUser user = await factory.CreateUserWithPasswordAsync("alice", TestData.OldPassword);
+        HttpClient client = factory.CreateSignedOutClient();
         Dictionary<string, string> resetForm = await OpenResetFormFromEmailAsync(client, user.Email!);
         await SubmitResetFormAsync(client, resetForm);
 
@@ -73,7 +70,7 @@ public partial class PasswordResetTests(TestAppFactory factory) : IClassFixture<
     public async Task ResetPassword_GarbledCode_ReturnsBadRequest()
     {
         // Arrange: "!!!" isn't valid Base64Url, like a link that was cut short or edited.
-        HttpClient client = CreateSignedOutClient();
+        HttpClient client = factory.CreateSignedOutClient();
 
         // Act
         HttpResponseMessage response = await client.GetAsync("/Account/ResetPassword?email=someone@example.com&code=!!!");
@@ -81,9 +78,6 @@ public partial class PasswordResetTests(TestAppFactory factory) : IClassFixture<
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
-
-    private HttpClient CreateSignedOutClient() =>
-        factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
     // Does what the user does: asks for a reset, opens the link in the email, and reads the hidden Email and
     // Code fields the page puts in its form. Returns the form, already filled in with NewPassword.
@@ -100,8 +94,8 @@ public partial class PasswordResetTests(TestAppFactory factory) : IClassFixture<
         {
             ["Email"] = HiddenFieldValue(page, "Email"),
             ["Code"] = HiddenFieldValue(page, "Code"),
-            ["Password"] = NewPassword,
-            ["ConfirmPassword"] = NewPassword
+            ["Password"] = TestData.NewPassword,
+            ["ConfirmPassword"] = TestData.NewPassword
         };
     }
 

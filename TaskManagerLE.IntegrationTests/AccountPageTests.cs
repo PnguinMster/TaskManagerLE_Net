@@ -1,5 +1,4 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace TaskManagerLE.IntegrationTests;
 
@@ -10,7 +9,7 @@ public class AccountPageTests(TestAppFactory factory) : IClassFixture<TestAppFac
     public async Task CheckEmail_EmailInQueryString_ReturnsOk()
     {
         // Arrange
-        HttpClient client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        HttpClient client = factory.CreateSignedOutClient();
 
         // Act
         HttpResponseMessage response = await client.GetAsync("/Account/CheckEmail?email=someone@example.com");

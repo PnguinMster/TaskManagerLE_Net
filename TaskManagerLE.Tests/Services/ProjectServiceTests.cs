@@ -21,9 +21,7 @@ public sealed class ProjectServiceTests : IDisposable
     public ProjectServiceTests()
     {
         _db = new TestDatabase(_time);
-        using ApplicationDbContext context = _db.CreateContext();
-        context.Users.Add(new ApplicationUser { Id = Alice, UserName = Alice });
-        context.SaveChanges();
+        _db.AddUsers(Alice);
     }
 
     public void Dispose() => _db.Dispose();
@@ -91,11 +89,10 @@ public sealed class ProjectServiceTests : IDisposable
         Assert.False((await check.TaskItems.IgnoreQueryFilters().SingleAsync(t => t.Id == taskBId)).IsDeleted); // came back
     }
 
+    // The rounding rules themselves are tested in ProgressMathTests. These rows check what only the query
+    // decides: which tasks count. One rounding row stays to show the card's percent goes through ProgressMath.
     [Theory]
     [InlineData(0, 0, 0, 0)] // no tasks → 0%, no divide-by-zero
-    [InlineData(1, 2, 0, 33)] // 1 of 3 done → 33.3 rounds to 33
-    [InlineData(2, 1, 0, 67)] // 2 of 3 done → 66.7 rounds to 67
-    [InlineData(3, 0, 0, 100)] // all done
     [InlineData(1, 1, 2, 50)] // cancelled don't count → 1 of 2
     [InlineData(0, 0, 2, 0)] // only cancelled → treated as no tasks
     [InlineData(1, 7, 0, 13)] // 1 of 8 = 12.5% → rounds half up to 13

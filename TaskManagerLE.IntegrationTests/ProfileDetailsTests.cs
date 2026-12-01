@@ -7,14 +7,13 @@ namespace TaskManagerLE.IntegrationTests;
 // and the password card is in ProfilePasswordTests.
 public class ProfileDetailsTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
 {
-    private const string Password = "Correct1Pass";
     private const string WrongPasswordMessage = "The current password is incorrect.";
 
     [Fact]
     public async Task Index_WrongCurrentPassword_ShowsError()
     {
         // Arrange: a rename that would be valid, so only the password can stop it.
-        ApplicationUser alice = await factory.CreateUserWithPasswordAsync("alice", Password);
+        ApplicationUser alice = await factory.CreateUserWithPasswordAsync("alice", TestData.Password);
         HttpClient client = factory.CreateClientFor(alice.Id);
         string newUserName = $"renamed_{Guid.NewGuid().ToString("N")[..12]}";
 
@@ -23,7 +22,7 @@ public class ProfileDetailsTests(TestAppFactory factory) : IClassFixture<TestApp
         {
             ["NewUserName"] = newUserName,
             ["NewEmail"] = alice.Email!,
-            ["CurrentPassword"] = "Wrong1Password"
+            ["CurrentPassword"] = TestData.WrongPassword
         });
         string html = await response.Content.ReadAsStringAsync();
 

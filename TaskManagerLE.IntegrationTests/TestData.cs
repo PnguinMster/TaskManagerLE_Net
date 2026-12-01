@@ -12,6 +12,14 @@ namespace TaskManagerLE.IntegrationTests;
 // would, so reads see what was actually saved instead of an entity cached by an earlier context.
 public static class TestData
 {
+    // Passwords that pass the rules in Program.cs, for CreateUserWithPasswordAsync and the forms.
+    public const string Password = "Correct1Pass";
+    public const string WrongPassword = "Wrong1Password";
+
+    // For tests that change a password (reset, Profile): the one the user starts with, and the new one.
+    public const string OldPassword = "OldPass1word";
+    public const string NewPassword = "NewPass1word";
+
     // Users are real rows because ProjectItem.OwnerId is a foreign key to the users table.
     // The Guid keeps names unique across tests sharing the database.
     public static async Task<string> CreateUserAsync(this TestAppFactory factory, string name) =>

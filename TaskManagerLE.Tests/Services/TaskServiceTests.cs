@@ -19,9 +19,7 @@ public sealed class TaskServiceTests : IDisposable
     public TaskServiceTests()
     {
         _db = new TestDatabase(_time);
-        using ApplicationDbContext context = _db.CreateContext();
-        context.Users.Add(new ApplicationUser { Id = Alice, UserName = Alice });
-        context.SaveChanges();
+        _db.AddUsers(Alice);
     }
 
     public void Dispose() => _db.Dispose();

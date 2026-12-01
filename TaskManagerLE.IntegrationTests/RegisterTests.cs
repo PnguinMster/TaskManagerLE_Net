@@ -1,6 +1,5 @@
 using System.Net;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using TaskManagerLE.Authorization;
 using TaskManagerLE.Models;
@@ -13,16 +12,11 @@ namespace TaskManagerLE.IntegrationTests;
 // All tests in this class share one app and database, so each test uses its own unique names.
 public class RegisterTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
 {
-    private const string Password = "Correct1Pass";
-
-    // The cookie SignInManager sets; IdentityConstants.ApplicationScheme is "Identity.Application".
-    private const string SignInCookie = ".AspNetCore.Identity.Application";
-
     [Fact]
     public async Task Register_Valid_RedirectsHomeSetsCookieAndAddsUserRole()
     {
         // Arrange
-        HttpClient client = CreateSignedOutClient();
+        HttpClient client = factory.CreateSignedOutClient();
         string userName = NewUniqueUserName();
 
         // Act
@@ -31,7 +25,7 @@ public class RegisterTests(TestAppFactory factory) : IClassFixture<TestAppFactor
         // Assert: home, signed in (the cookie), and in the User role, which the [Authorize] pages need.
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("/", response.Headers.Location?.OriginalString);
-        Assert.True(SetsCookie(response, SignInCookie), "Expected the sign-in cookie to be set.");
+        Assert.True(response.SetsSignInCookie(), "Expected the sign-in cookie to be set.");
 
         using IServiceScope scope = factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
@@ -44,8 +38,8 @@ public class RegisterTests(TestAppFactory factory) : IClassFixture<TestAppFactor
     public async Task Register_TakenUserName_ReturnsFormWithError()
     {
         // Arrange: someone already has this username.
-        ApplicationUser existing = await factory.CreateUserWithPasswordAsync("taken", Password);
-        HttpClient client = CreateSignedOutClient();
+        ApplicationUser existing = await factory.CreateUserWithPasswordAsync("taken", TestData.Password);
+        HttpClient client = factory.CreateSignedOutClient();
         string newEmail = $"new_{Guid.NewGuid():N}@example.com";
 
         // Act: a different email, so the only problem is the username.
@@ -56,7 +50,7 @@ public class RegisterTests(TestAppFactory factory) : IClassFixture<TestAppFactor
         // ("Username '...' is already taken."), and no second account was created.
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("is already taken", html);
-        Assert.False(SetsCookie(response, SignInCookie));
+        Assert.False(response.SetsSignInCookie());
 
         using IServiceScope scope = factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
@@ -67,7 +61,7 @@ public class RegisterTests(TestAppFactory factory) : IClassFixture<TestAppFactor
     public async Task Register_NamePaddedWithSpaces_SavesTrimmedName()
     {
         // Arrange
-        HttpClient client = CreateSignedOutClient();
+        HttpClient client = factory.CreateSignedOutClient();
         string userName = NewUniqueUserName();
         string email = $"{userName}@example.com";
 
@@ -85,9 +79,6 @@ public class RegisterTests(TestAppFactory factory) : IClassFixture<TestAppFactor
         Assert.Equal(email, user.Email);
     }
 
-    private HttpClient CreateSignedOutClient() =>
-        factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-
     // 12 hex characters keep it unique and well within the 30-character username limit, spaces included.
     private static string NewUniqueUserName() => $"reg_{Guid.NewGuid().ToString("N")[..12]}";
 
@@ -96,11 +87,7 @@ public class RegisterTests(TestAppFactory factory) : IClassFixture<TestAppFactor
         {
             ["UserName"] = userName,
             ["Email"] = email,
-            ["Password"] = Password,
-            ["ConfirmPassword"] = Password
+            ["Password"] = TestData.Password,
+            ["ConfirmPassword"] = TestData.Password
         });
-
-    private static bool SetsCookie(HttpResponseMessage response, string cookieName) =>
-        response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies)
-        && cookies.Any(c => c.StartsWith($"{cookieName}="));
 }

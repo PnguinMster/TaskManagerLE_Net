@@ -1,6 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using TaskManagerLE.Data;
+using TaskManagerLE.Models;
 
 namespace TaskManagerLE.Tests;
 
@@ -37,6 +38,16 @@ public sealed class TestDatabase : IDisposable
     // Use separate contexts for seeding, acting and checking, so a check reads
     // what is really in the database, not objects the context still remembers.
     public ApplicationDbContext CreateContext() => new(_options, _timeProvider);
+
+    // Projects need a real owner row: SQLite enforces the foreign key to AspNetUsers.
+    // Each id doubles as the username, e.g. AddUsers("alice", "bob").
+    public void AddUsers(params string[] userIds)
+    {
+        using ApplicationDbContext context = CreateContext();
+        foreach (string id in userIds)
+            context.Users.Add(new ApplicationUser { Id = id, UserName = id });
+        context.SaveChanges();
+    }
 
     public void Dispose() => _connection.Dispose();
 }

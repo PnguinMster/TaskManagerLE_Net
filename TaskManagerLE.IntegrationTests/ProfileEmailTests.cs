@@ -9,14 +9,13 @@ namespace TaskManagerLE.IntegrationTests;
 // All tests in this class share one app and database, so each test creates its own users.
 public class ProfileEmailTests(TestAppFactory factory) : IClassFixture<TestAppFactory>
 {
-    private const string Password = "Correct1Pass";
     private const string EmailInUseMessage = "That email address is already in use.";
 
     [Fact]
     public async Task Index_NewEmail_SendsLinkAndEmailUnchangedUntilConfirmed()
     {
         // Arrange
-        ApplicationUser alice = await factory.CreateUserWithPasswordAsync("alice", Password);
+        ApplicationUser alice = await factory.CreateUserWithPasswordAsync("alice", TestData.Password);
         HttpClient client = factory.CreateClientFor(alice.Id);
         string newEmail = NewUniqueEmail();
 
@@ -34,7 +33,7 @@ public class ProfileEmailTests(TestAppFactory factory) : IClassFixture<TestAppFa
     public async Task ConfirmEmailChange_ValidLink_ChangesEmail()
     {
         // Arrange
-        ApplicationUser alice = await factory.CreateUserWithPasswordAsync("alice", Password);
+        ApplicationUser alice = await factory.CreateUserWithPasswordAsync("alice", TestData.Password);
         HttpClient client = factory.CreateClientFor(alice.Id);
         string newEmail = NewUniqueEmail();
         await SubmitDetailsAsync(client, alice.UserName!, newEmail);
@@ -54,7 +53,7 @@ public class ProfileEmailTests(TestAppFactory factory) : IClassFixture<TestAppFa
     public async Task ConfirmEmailChange_EmailEditedInLink_LeavesEmailUnchanged()
     {
         // Arrange
-        ApplicationUser alice = await factory.CreateUserWithPasswordAsync("alice", Password);
+        ApplicationUser alice = await factory.CreateUserWithPasswordAsync("alice", TestData.Password);
         HttpClient client = factory.CreateClientFor(alice.Id);
         string newEmail = NewUniqueEmail();
         string otherEmail = NewUniqueEmail();
@@ -74,8 +73,8 @@ public class ProfileEmailTests(TestAppFactory factory) : IClassFixture<TestAppFa
     public async Task Index_EmailTakenByOtherUser_ShowsErrorAndUsernameUnchanged()
     {
         // Arrange: Alice tries to take Bob's email and rename herself in the same save.
-        ApplicationUser alice = await factory.CreateUserWithPasswordAsync("alice", Password);
-        ApplicationUser bob = await factory.CreateUserWithPasswordAsync("bob", Password);
+        ApplicationUser alice = await factory.CreateUserWithPasswordAsync("alice", TestData.Password);
+        ApplicationUser bob = await factory.CreateUserWithPasswordAsync("bob", TestData.Password);
         HttpClient client = factory.CreateClientFor(alice.Id);
         string newUserName = $"renamed_{Guid.NewGuid().ToString("N")[..12]}";
 
@@ -114,6 +113,6 @@ public class ProfileEmailTests(TestAppFactory factory) : IClassFixture<TestAppFa
         {
             ["NewUserName"] = userName,
             ["NewEmail"] = email,
-            ["CurrentPassword"] = Password
+            ["CurrentPassword"] = TestData.Password
         });
 }
