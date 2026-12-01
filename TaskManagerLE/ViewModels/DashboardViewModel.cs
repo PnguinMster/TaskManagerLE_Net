@@ -38,6 +38,5 @@ public class DashboardTaskViewModel
     public int ProjectId { get; init; }
     public string Name { get; init; } = string.Empty;
     public string ProjectName { get; init; } = string.Empty;
-    public TaskPriority Priority { get; init; }
     public DateOnly DueDate { get; init; }
 }

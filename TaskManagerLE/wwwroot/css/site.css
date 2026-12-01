@@ -196,11 +196,6 @@ summary::-webkit-details-marker {
     justify-content: flex-end;
 }
 
-/* Row whose items line up at the top instead of the middle (for items of different heights). */
-.row.top {
-    align-items: flex-start;
-}
-
 .stack {
     display: flex;
     flex-direction: column;
@@ -1571,7 +1566,6 @@ button.project-title-link {
 /* ---------- Kanban (project details) ---------- */
 .board {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     gap: 16px;
     align-items: start;
 }
@@ -1972,8 +1966,7 @@ button.project-title-link {
     margin-top: 10px;
 }
 
-/* Always four lanes side by side; .data-scroll around it scrolls sideways on narrow screens.
-   Declared after .board so it wins at equal specificity. */
+/* Always four lanes side by side; .data-scroll around it scrolls sideways on narrow screens. */
 .detail-board {
     grid-template-columns: repeat(4, minmax(250px, 1fr));
     min-width: 1064px;
@@ -3005,7 +2998,6 @@ dialog.modal::backdrop {
 }
 
 .dashboard-project-card .progress-meta {
-    margin-bottom: 6px;
     font-size: 12px;
 }
 
@@ -3115,7 +3107,6 @@ dialog.modal::backdrop {
 .profile-page > .page-header,
 .profile-page > .card {
     width: 100%;
-    box-sizing: border-box;
 }
 
 /* .card's default 8px margin would push the cards out past the header (and identity row). */

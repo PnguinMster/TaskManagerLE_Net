@@ -66,7 +66,6 @@ public class DashboardService(ApplicationDbContext context, TimeProvider timePro
                 ProjectId = t.ProjectId,
                 Name = t.Name,
                 ProjectName = t.Project.Name,
-                Priority = t.Priority,
                 DueDate = t.DueDate,
             })
             .ToListAsync();
