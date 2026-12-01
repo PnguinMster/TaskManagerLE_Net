@@ -14,6 +14,10 @@
     --pt: #c4b5fd; /* purple text */
     --rt: #fb7185; /* rose text   */
     --at: #fbbf24; /* amber text  */
+    /* Outline of inputs and checkboxes: at least 3:1 against the card and the inset fill. */
+    --input-border: color-mix(in srgb, var(--text) 38%, var(--card));
+    --check-fill: var(--green); /* ticked checkbox */
+    --check-tick: #052e22;
 }
 
 [data-bs-theme="light"] {
@@ -26,10 +30,14 @@
     --muted: #63636b;
     --pill: #e4e4e7;
     --bt: #1d4ed8;
-    --gt: #047857;
+    --gt: #036b4d; /* darker than #047857 so the green badge's tint still reaches 4.5:1 */
     --pt: #6d28d9;
     --rt: #be123c;
     --at: #92400e;
+    /* Light needs a bigger share of --text than dark to reach 3:1 on white. */
+    --input-border: color-mix(in srgb, var(--text) 55%, var(--card));
+    --check-fill: var(--gt); /* --green is too pale on white */
+    --check-tick: #fff;
 }
 
 :root {
@@ -41,7 +49,8 @@
     --danger-hover: #9f1239;
 
     --divider: color-mix(in srgb, var(--text) 16%, var(--card));
-    --input-border: color-mix(in srgb, var(--text) 38%, var(--card));
+    /* --input-border is set per theme above. Don't add it here: this block comes later with the same
+       specificity, so it would override the light value. */
     --radius: 14px;
     --radius-sm: 10px;
     --shadow-pop: 0 16px 40px rgba(0, 0, 0, .5);
@@ -831,11 +840,11 @@ summary::-webkit-details-marker {
 }
 
 .progress-bar.is-green {
-    background: var(--green);
+    background: var(--gt);
 }
 
 .progress-bar.is-amber {
-    background: #f59e0b;
+    background: var(--at);
 }
 
 .progress-bar.is-rose {
@@ -999,12 +1008,12 @@ strong {
     border-radius: 6px;
     cursor: pointer;
     background: var(--pill);
-    border: 1.5px solid color-mix(in srgb, var(--text) 28%, var(--card));
+    border: 1.5px solid var(--input-border);
 }
 
 .checkbox:checked {
-    background: var(--green);
-    border-color: var(--green);
+    background: var(--check-fill);
+    border-color: var(--check-fill);
 }
 
 /* Centered with 50% + translate rather than fixed pixel offsets, so it stays centered whatever the
@@ -1017,7 +1026,7 @@ strong {
     top: 50%;
     width: 5px;
     height: 10px;
-    border: solid #052e22;
+    border: solid var(--check-tick);
     border-width: 0 2px 2px 0;
     transform: translate(-50%, -60%) rotate(45deg);
 }
@@ -1258,13 +1267,9 @@ button.project-title-link {
 .search-field > .input {
     height: 40px;
     padding-left: 36px;
-    border-color: var(--divider);
+    /* The full input outline, not --divider: an empty text box is only recognisable by its edge. */
     background: var(--card);
     font-size: 13px;
-}
-
-.search-field > .input:hover {
-    border-color: var(--input-border);
 }
 
 .list-toolbar .filter-panel > summary {
@@ -1667,7 +1672,7 @@ button.project-title-link {
 }
 
 .lane-dot.is-done {
-    background: var(--green);
+    background: var(--gt);
 }
 
 /* --task-indent = checkbox (20px) + the gap after it (10px). The description and the badge row are
@@ -2162,7 +2167,7 @@ dialog.modal::backdrop {
 /* TaskStatus: ToDo = 0 and Cancelled = 4 keep the muted default. */
 .select-dot[data-dot="task-status"][data-dot-value="1"] { --dot: var(--blue); }
 .select-dot[data-dot="task-status"][data-dot-value="2"] { --dot: var(--pt); }
-.select-dot[data-dot="task-status"][data-dot-value="3"] { --dot: var(--green); }
+.select-dot[data-dot="task-status"][data-dot-value="3"] { --dot: var(--gt); }
 
 /* TaskPriority: same colours as _PriorityBadge. */
 .select-dot[data-dot="priority"][data-dot-value="0"] { --dot: var(--bt); }
